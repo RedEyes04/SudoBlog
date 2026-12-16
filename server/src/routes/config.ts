@@ -38,7 +38,7 @@ interface ConfigData {
   smtp?: SmtpConfig
 }
 
-export function readConfig(): ConfigData {
+function readSiteConfig(): ConfigData {
   const filePath = dataPath()
   if (!fs.existsSync(filePath)) {
     return {
@@ -58,21 +58,45 @@ export function readConfig(): ConfigData {
   return JSON.parse(fs.readFileSync(filePath, 'utf-8'))
 }
 
-function writeConfig(config: ConfigData): void {
+function smtpPath() {
+  return path.join(path.dirname(dataPath()), 'smtp.json')
+}
+
+export function readConfig(): ConfigData {
+  const config = readSiteConfig()
+  // Existing deployments may still have inline SMTP settings until the next save.
+  if (fs.existsSync(smtpPath())) {
+    config.smtp = JSON.parse(fs.readFileSync(smtpPath(), 'utf-8'))
+  }
+  return config
+}
+
+function writeConfig({ smtp, ...config }: ConfigData): void {
   const dir = path.dirname(dataPath())
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+  if (smtp) {
+    fs.writeFileSync(smtpPath(), JSON.stringify(smtp, null, 2), { mode: 0o600 })
+  }
   fs.writeFileSync(dataPath(), JSON.stringify(config, null, 2), 'utf-8')
 }
 
 /** GET /api/config — Public: return site configuration */
 router.get('/', (_req, res) => {
   try {
-    const config = readConfig()
-    res.json(config)
+    const { site, asciiBanner, admin } = readSiteConfig()
+    res.json({ site, asciiBanner, admin })
   } catch (err) {
     console.error('Error reading config:', err)
     res.status(500).json({ error: 'Failed to read config' })
   }
+})
+
+function adminSettings(config: ConfigData) {
+  return { ...config, smtp: config.smtp && { ...config.smtp, pass: '' } }
+}
+
+router.get('/admin', authMiddleware, (_req, res) => {
+  res.set('Cache-Control', 'no-store').json(adminSettings(readConfig()))
 })
 
 /** PUT /api/config — Admin: update site configuration */
@@ -97,11 +121,12 @@ router.put('/', authMiddleware, (req, res) => {
 
     // Merge SMTP fields
     if (req.body.smtp) {
-      config.smtp = { ...config.smtp, ...req.body.smtp }
+      const smtp = req.body.smtp
+      config.smtp = { ...config.smtp, ...smtp, pass: smtp.pass || config.smtp?.pass || '' }
     }
 
     writeConfig(config)
-    res.json(config)
+    res.json(adminSettings(config))
   } catch (err) {
     console.error('Error updating config:', err)
     res.status(500).json({ error: 'Failed to update config' })

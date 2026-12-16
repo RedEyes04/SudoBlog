@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import fs from 'node:fs'
 import path from 'node:path'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, jwtSecret } from '../middleware/auth.js'
 
 const router = Router()
 
@@ -50,7 +50,7 @@ function getCredentials(): Credentials {
 router.post('/login', async (req, res) => {
   const { username, password } = req.body
 
-  if (!username || !password) {
+  if (typeof username !== 'string' || !username || typeof password !== 'string' || !password) {
     res.status(400).json({ error: 'Username and password are required' })
     return
   }
@@ -73,8 +73,7 @@ router.post('/login', async (req, res) => {
     return
   }
 
-  const secret = process.env.JWT_SECRET || 'default-secret'
-  const token = jwt.sign({ username }, secret, { expiresIn: '24h' })
+  const token = jwt.sign({ username }, jwtSecret, { expiresIn: '24h' })
 
   res.json({ success: true, token })
 })
@@ -83,10 +82,13 @@ router.post('/login', async (req, res) => {
 
 router.put('/credentials', authMiddleware, async (req, res) => {
   try {
-    const { newUsername, newPassword } = req.body
+    const { newPassword } = req.body
+    const newUsername = typeof req.body.newUsername === 'string' && req.body.newUsername.trim()
+      ? req.body.newUsername.trim()
+      : getCredentials().username
 
-    if (!newUsername || !newPassword) {
-      res.status(400).json({ error: 'newUsername and newPassword are required' })
+    if (typeof newPassword !== 'string' || !newPassword) {
+      res.status(400).json({ error: 'newPassword is required' })
       return
     }
 

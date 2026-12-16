@@ -1,63 +1,63 @@
 <template>
   <div>
-    <div class="pg-head"><h2>系统设置</h2><n-button type="primary" :loading="saving" @click="saveAll">保存设置</n-button></div>
+    <div class="pg-head"><h2>Settings</h2><n-button type="primary" :loading="saving" @click="saveAll">Save settings</n-button></div>
 
     <n-space vertical :size="16">
-      <n-card title="站点信息" class="card">
+      <n-card title="Site" class="card">
         <n-form label-placement="top" size="small">
           <n-grid :cols="3" :x-gap="16">
-            <n-gi><n-form-item label="站点标题"><n-input v-model:value="form.site.title" /></n-form-item></n-gi>
-            <n-gi><n-form-item label="终端用户名"><n-input v-model:value="form.site.username" /></n-form-item></n-gi>
-            <n-gi><n-form-item label="终端主机名"><n-input v-model:value="form.site.hostname" /></n-form-item></n-gi>
+            <n-gi><n-form-item label="Site title"><n-input v-model:value="form.site.title" /></n-form-item></n-gi>
+            <n-gi><n-form-item label="Terminal user"><n-input v-model:value="form.site.username" /></n-form-item></n-gi>
+            <n-gi><n-form-item label="Hostname"><n-input v-model:value="form.site.hostname" /></n-form-item></n-gi>
           </n-grid>
         </n-form>
       </n-card>
 
       <!-- SMTP / Email Notification -->
-      <n-card title="邮件通知" class="card">
+      <n-card title="Email notifications" class="card">
         <template #header-extra>
-          <n-button size="small" :loading="testingMail" @click="testMail">发送测试邮件</n-button>
+          <n-button size="small" :loading="testingMail" @click="testMail">Send test email</n-button>
         </template>
         <n-grid :cols="3" :x-gap="16">
           <n-gi>
             <n-form label-placement="top" size="small">
-              <n-form-item label="SMTP 服务器"><n-input v-model:value="form.smtp.host" placeholder="smtp.example.com" /></n-form-item>
-              <n-form-item label="端口"><n-input-number v-model:value="form.smtp.port" :min="1" :max="65535" style="width:100%" /></n-form-item>
-              <n-form-item label="SSL 加密"><n-switch v-model:value="form.smtp.secure" /></n-form-item>
+              <n-form-item label="SMTP server"><n-input v-model:value="form.smtp.host" placeholder="smtp.example.com" /></n-form-item>
+              <n-form-item label="Port"><n-input-number v-model:value="form.smtp.port" :min="1" :max="65535" style="width:100%" /></n-form-item>
+              <n-form-item label="SSL"><n-switch v-model:value="form.smtp.secure" /></n-form-item>
             </n-form>
           </n-gi>
           <n-gi>
             <n-form label-placement="top" size="small">
-              <n-form-item label="用户名"><n-input v-model:value="form.smtp.user" /></n-form-item>
-              <n-form-item label="密码"><n-input v-model:value="form.smtp.pass" type="password" /></n-form-item>
+              <n-form-item label="Username"><n-input v-model:value="form.smtp.user" /></n-form-item>
+              <n-form-item label="Password"><n-input v-model:value="form.smtp.pass" type="password" placeholder="Leave blank to keep password" autocomplete="new-password" /></n-form-item>
             </n-form>
           </n-gi>
           <n-gi>
             <n-form label-placement="top" size="small">
-              <n-form-item label="发件地址"><n-input v-model:value="form.smtp.from" placeholder="blog@example.com" /></n-form-item>
-              <n-form-item label="收件地址"><n-input v-model:value="form.smtp.to" placeholder="admin@example.com" /></n-form-item>
+              <n-form-item label="From address"><n-input v-model:value="form.smtp.from" placeholder="blog@example.com" /></n-form-item>
+              <n-form-item label="To address"><n-input v-model:value="form.smtp.to" placeholder="admin@example.com" /></n-form-item>
             </n-form>
           </n-gi>
         </n-grid>
       </n-card>
 
       <!-- Security -->
-      <n-card title="安全设置" class="card">
+      <n-card title="Security" class="card">
         <n-grid :cols="2" :x-gap="24">
           <n-gi>
-            <h4 class="sec-title">管理员凭据</h4>
+            <h4 class="sec-title">Admin credentials</h4>
             <n-form label-placement="top" size="small">
-              <n-form-item label="新用户名"><n-input v-model:value="cred.username" placeholder="留空不变" /></n-form-item>
-              <n-form-item label="新密码"><n-input v-model:value="cred.password" type="password" placeholder="至少4位" /></n-form-item>
-              <n-form-item label="确认密码"><n-input v-model:value="cred.confirm" type="password" placeholder="再次输入" /></n-form-item>
-              <n-button type="warning" :loading="changing" @click="changeCreds">更新凭据</n-button>
+              <n-form-item label="New username"><n-input v-model:value="cred.username" placeholder="Leave blank to keep current name" /></n-form-item>
+              <n-form-item label="New password"><n-input v-model:value="cred.password" type="password" placeholder="At least 4 characters" /></n-form-item>
+              <n-form-item label="Confirm password"><n-input v-model:value="cred.confirm" type="password" placeholder="Re-enter password" /></n-form-item>
+              <n-button type="warning" :loading="changing" @click="changeCreds">Update credentials</n-button>
             </n-form>
           </n-gi>
           <n-gi>
-            <h4 class="sec-title">后台访问</h4>
+            <h4 class="sec-title">Admin access</h4>
             <n-form label-placement="top" size="small">
-              <n-form-item label="URL 路径"><n-input v-model:value="form.admin.path" placeholder="/admin" /><span class="hint">访问此路径进入后台</span></n-form-item>
-              <n-form-item label="终端暗号"><n-input v-model:value="form.admin.command" placeholder="admin" /><span class="hint">终端输入此命令跳转后台</span></n-form-item>
+              <n-form-item label="URL path"><n-input v-model:value="form.admin.path" placeholder="/admin" /></n-form-item>
+              <n-form-item label="Terminal command"><n-input v-model:value="form.admin.command" placeholder="admin" /></n-form-item>
             </n-form>
           </n-gi>
         </n-grid>
@@ -88,7 +88,7 @@ async function testMail() {
   testingMail.value = true
   try {
     const { data } = await api.post('/friends/test-mail')
-    message.success(data.message || '测试邮件已发送')
+    message.success(data.message || 'Test email sent')
   } catch { } finally { testingMail.value = false }
 }
 
@@ -97,15 +97,15 @@ const cred = reactive({ username: '', password: '', confirm: '' })
 const changing = ref(false)
 
 async function changeCreds() {
-  if (!cred.password) { message.warning('请输入新密码'); return }
-  if (cred.password.length < 4) { message.warning('密码至少4位'); return }
-  if (cred.password !== cred.confirm) { message.warning('两次密码不一致'); return }
+  if (!cred.password) { message.warning('Enter a new password'); return }
+  if (cred.password.length < 4) { message.warning('Use at least 4 characters'); return }
+  if (cred.password !== cred.confirm) { message.warning('Passwords do not match'); return }
   changing.value = true
   try {
     const p: any = { newPassword: cred.password }
     if (cred.username.trim()) p.newUsername = cred.username.trim()
     await api.put('/auth/credentials', p)
-    message.success('凭据已更新')
+    message.success('Credentials updated')
     cred.username = ''; cred.password = ''; cred.confirm = ''
   } catch { } finally { changing.value = false }
 }
@@ -118,7 +118,8 @@ async function saveAll() {
       smtp: form.smtp,
       admin: form.admin,
     })
-    message.success('已保存')
+    form.smtp.pass = ''
+    message.success('Saved')
   } catch { }
   finally { saving.value = false }
 }
@@ -138,5 +139,4 @@ onMounted(async () => {
 .pg-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: #1a1a1a; }
 .card { border-radius: 12px; }
 .sec-title { margin: 0 0 14px; font-size: 14px; font-weight: 600; color: #555; }
-.hint { font-size: 11px; color: #999; margin-top: 2px; display: block; }
 </style>

@@ -56,7 +56,7 @@ export const useConfigStore = defineStore('config', () => {
   async function fetchConfig() {
     loading.value = true
     try {
-      const { data } = await api.get('/config')
+      const { data } = await api.get('/config/admin')
       config.value = data
     } finally {
       loading.value = false

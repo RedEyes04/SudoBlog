@@ -4,7 +4,8 @@ node_modules/
 # Build output
 dist/
 
-# Prebuild copy target (posts source is in root /posts/)
+# Legacy frontend data copies (runtime data lives outside the frontend)
+frontend/src/data/*.json
 frontend/src/content/posts/
 
 # Uploaded images (keep .gitkeep)
@@ -32,6 +33,7 @@ Thumbs.db
 
 # Credentials (contains password hash)
 data/credentials.json
+data/smtp.json
 
 # Logs
 *.log

@@ -1,5 +1,12 @@
+import { randomBytes } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import type { Request, Response, NextFunction } from 'express'
+
+// Without a deployment secret, sessions are valid for this process only.
+const configuredSecret = process.env.JWT_SECRET
+export const jwtSecret = configuredSecret && !['default-secret', 'change-me-to-a-random-string'].includes(configuredSecret)
+  ? configuredSecret
+  : randomBytes(32).toString('hex')
 
 export interface AuthRequest extends Request {
   user?: { username: string }
@@ -18,10 +25,10 @@ export function authMiddleware(
   }
 
   const token = authHeader.split(' ')[1]
-  const secret = process.env.JWT_SECRET || 'default-secret'
 
   try {
-    const decoded = jwt.verify(token, secret) as { username: string }
+    const decoded = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] }) as { username: string }
+    if (!decoded.username || typeof decoded.username !== 'string') throw new Error('Invalid user')
     req.user = { username: decoded.username }
     next()
   } catch {

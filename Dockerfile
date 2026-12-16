@@ -4,8 +4,6 @@ WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
-COPY posts/ /posts/
-COPY data/ /data/
 RUN npm run build
 
 # Stage 2: Build backend TypeScript

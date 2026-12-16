@@ -2,7 +2,10 @@
 **/dist/
 **/.git/
 **/.env
-data/credentials.json
+data/
+posts/
+frontend/src/data/*.json
+frontend/src/content/posts/
 public/images/
 DEPLOY.md
 README.md

@@ -12,7 +12,7 @@ export default defineConfig({
   ],
   server: {
     fs: {
-      allow: ['..'],
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/data/*.json', '**/src/content/posts/**'],
     },
     proxy: {
       '/api': 'http://localhost:3456',
