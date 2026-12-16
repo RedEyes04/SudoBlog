@@ -218,7 +218,7 @@ button {
 .motion:hover { transform: scale(1.15); }
 time { padding-left: 1.2em; margin-left: .65em; border-left: 1px solid var(--dark-gray); }
 .back { font-size: .9em; padding-right: 1em; border-right: 1px solid var(--dark-gray); }
-.beian { font-size: .72em; text-decoration: none; color: var(--gray); }
+.beian { font-size: max(.72em, 12px); white-space: nowrap; text-decoration: none; color: var(--gray); }
 button:hover, .beian:hover { color: var(--green); }
 
 .starting .stage { animation: power-on .78s cubic-bezier(.23,.84,.27,1) both; }
@@ -253,7 +253,9 @@ button:hover, .beian:hover { color: var(--green); }
 }
 @media (max-width: 760px) {
   .terminal-shell { --gutter: clamp(1.1rem, 6vw, 2.6rem); font-size: 14px; }
-  .beian, time { display: none; }
+  time { display: none; }
+  footer:has(.beian) { flex-wrap: wrap; row-gap: 0; }
+  .beian { order: 1; flex-basis: 100%; text-align: center; }
   .transcript { width: 100%; margin: 0; }
   .landing .terminal-body { padding-top: var(--sky-height); }
   .landing .transcript { box-shadow: 0 0 18px 15px var(--bg); background: var(--bg); padding-top: 1rem; }

@@ -151,7 +151,8 @@ function handleKeydown(e: KeyboardEvent) {
   font-size: 0.9em;
 }
 .terminal-input::placeholder { color: #8693b5; font-size: .86em; }
-@media (max-width: 768px) {
+@media(max-width:540px){.input-line :deep(.prompt-path){display:none}}
+@media (max-width: 920px) {
   .input-line { align-items: center; }
   .input-line :deep(.prompt-host), .input-line :deep(.prompt-at), .input-line :deep(.prompt-user) { display: none; }
   .terminal-input { display: block; width: 100%; font-size: 16px; }
