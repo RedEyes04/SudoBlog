@@ -1,9 +1,9 @@
 <template>
-  <n-config-provider :theme-overrides="theme">
+  <n-config-provider :locale="chinese ? zhCN : enUS" :date-locale="chinese ? dateZhCN : dateEnUS" :theme="darkTheme" :theme-overrides="theme">
     <n-message-provider>
       <n-layout class="layout" has-sider>
         <n-layout-sider bordered width="var(--sidebar-width)" class="sider">
-          <div class="brand">SudoBlog<span class="brand-sub"> Admin</span></div>
+          <div class="brand">SudoBlog<span class="brand-sub"> {{ tr('Admin') }}</span></div>
           <nav class="nav">
             <n-badge v-for="m in menu" :key="m.k" :value="m.badge ? pendingCount : 0" :max="99" :show="m.badge && pendingCount > 0" processing>
               <router-link :to="m.to" class="nav-item" exact-active-class="nav-active" :title="m.label" :aria-label="m.label">
@@ -13,18 +13,19 @@
             </n-badge>
           </nav>
           <div class="sider-foot">
-            <button class="logout-btn" aria-label="Sign out" title="Sign out" @click="logout">
+            <button class="logout-btn" :aria-label="tr('Sign out')" :title="tr('Sign out')" @click="logout">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="15" height="15"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-              <span>Sign out</span>
+              <span>{{ tr('Sign out') }}</span>
             </button>
           </div>
         </n-layout-sider>
         <n-layout>
           <n-layout-header bordered class="header">
             <span class="header-title">{{ pageTitle }}</span>
+            <LanguageSwitch />
           </n-layout-header>
           <n-layout-content class="content">
-            <router-view />
+            <router-view :key="route.fullPath" />
           </n-layout-content>
         </n-layout>
       </n-layout>
@@ -33,6 +34,9 @@
 </template>
 
 <script setup lang="ts">
+import { tr, chinese } from '../i18n'
+import { zhCN, dateZhCN, enUS, dateEnUS } from 'naive-ui'
+import LanguageSwitch from '../components/LanguageSwitch.vue'
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -52,41 +56,38 @@ onMounted(() => {
 
 const pageTitle = computed(() => {
   const p = route.path
-  if (p.startsWith('/editor')) return route.params.id ? 'Edit post' : 'New post'
-  if (p.startsWith('/posts')) return 'Posts'
-  if (p.startsWith('/friends')) return 'Friends'
-  if (p.startsWith('/applications')) return 'Link requests'
-  if (p.startsWith('/images')) return 'Images'
-  if (p.startsWith('/settings')) return 'Settings'
-  if (p.startsWith('/theme')) return 'Appearance'
-  if (p.startsWith('/projects')) return 'Projects'
+  if (p.startsWith('/editor')) return route.params.id ? tr('Edit post') : tr('New post')
+  if (p.startsWith('/posts')) return tr('Posts')
+  if (p.startsWith('/friends')) return tr('Friends')
+  if (p.startsWith('/applications')) return tr('Link requests')
+  if (p.startsWith('/images')) return tr('Images')
+  if (p.startsWith('/settings')) return tr('Settings')
+  if (p.startsWith('/theme')) return tr('Appearance')
+  if (p.startsWith('/gear')) return tr('Gear')
+  if (p.startsWith('/projects')) return tr('Projects')
   if (p.startsWith('/github')) return 'GitHub'
-  return 'Dashboard'
+  return tr('Dashboard')
 })
 
 const menu = [
-  { k:'dashboard',    to:'/',             label:'Dashboard',   icon:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>' },
-  { k:'posts',        to:'/posts',        label:'Posts', icon:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>' },
-  { k:'editor',       to:'/editor',       label:'New post', icon:'<path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>' },
-  { k:'images',       to:'/images',       label:'Images', icon:'<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' },
-  { k:'friends',      to:'/friends',      label:'Friends', icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>' },
-  { k:'applications', to:'/applications', label:'Link requests', icon:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>', badge: true },
-  { k:'projects',     to:'/projects',     label:'Projects', icon:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.18V12"/>' },
+  { k:'dashboard',    to:'/',             get label() { return tr('Dashboard') },   icon:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>' },
+  { k:'posts',        to:'/posts',        get label() { return tr('Posts') }, icon:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>' },
+  { k:'editor',       to:'/editor',       get label() { return tr('New post') }, icon:'<path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>' },
+  { k:'images',       to:'/images',       get label() { return tr('Images') }, icon:'<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' },
+  { k:'friends',      to:'/friends',      get label() { return tr('Friends') }, icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>' },
+  { k:'applications', to:'/applications', get label() { return tr('Link requests') }, icon:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>', badge: true },
+  { k:'projects',     to:'/projects',     get label() { return tr('Projects') }, icon:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.18V12"/>' },
   { k:'github',       to:'/github',       label:'GitHub', icon:'<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>' },
-  { k:'settings',     to:'/settings',     label:'Settings', icon:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' },
-  { k:'theme',        to:'/theme',        label:'Appearance', icon:'<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>' },
+  { k:'settings',     to:'/settings',     get label() { return tr('Settings') }, icon:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' },
+  { k:'theme',        to:'/theme',        get label() { return tr('Appearance') }, icon:'<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>' },
 ]
 
-const theme = {
-  common: { primaryColor: '#5342ab', primaryColorHover: '#6656c2', primaryColorPressed: '#3a2f89', borderRadius: '8px' },
-}
+import { darkTheme, theme } from '../theme'
 
 function logout() { auth.logout() }
 </script>
 
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-</style>
+
 
 <style scoped>
 .layout { height: 100vh; height: 100dvh; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -105,9 +106,9 @@ function logout() { auth.logout() }
 .logout-btn { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 9px 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; background: rgba(255,255,255,0.03); color: #ccc; font-size: 13px; font-family: inherit; cursor: pointer; transition: all 0.15s; }
 .logout-btn:hover { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.3); color: #f87171; }
 
-.header { height: 48px; display: flex; align-items: center; padding: 0 24px; background: rgba(255,255,255,0.8); backdrop-filter: blur(12px); }
-.header-title { font-size: 14px; font-weight: 600; color: #1a1a1a; }
-.content { padding: 24px; background: #f6f7fb; }
+.header { height: 48px; justify-content:space-between; min-height: 48px; display: flex; align-items: center; padding: 0 24px; background: #0e152a; backdrop-filter: blur(12px); }
+.header-title { font-size: 14px; font-weight: 600; color: #e9efff; }
+.content { padding: 24px; background: #090e1f; }
 @media (max-width: 760px) {
   .sider { --sidebar-width: 52px; }
   .brand, .nav-item span, .logout-btn span { display: none; }

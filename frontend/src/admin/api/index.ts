@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import axios from 'axios'
 import { createDiscreteApi } from 'naive-ui'
 
@@ -26,7 +27,7 @@ api.interceptors.response.use(
       }
     }
     const msg = error.response?.data?.error || 'Request failed'
-    message.error(msg)
+    message.error(tr(msg))
     return Promise.reject(error)
   },
 )
