@@ -68,7 +68,7 @@ export async function loadConfig(): Promise<void> {
     }
 
     if (data.admin) {
-      adminConfig.path = data.admin.path || '/admin'
+      adminConfig.path = data.admin.path?.replace(/\/+$/, '') || '/admin'
       adminConfig.command = data.admin.command || 'admin'
     }
   } catch {

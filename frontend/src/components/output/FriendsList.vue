@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, reactive } from 'vue'
+import { useComments } from '../../composables/useComments'
+import { ref, reactive } from 'vue'
+import { siteConfig } from '../../data/config'
 import type { Friend } from '../../types'
 
 const props = defineProps<{
@@ -8,6 +10,8 @@ const props = defineProps<{
 }>()
 
 // ── Application form ──
+const broken = ref(new Set<string>())
+const siteUrl = window.location.origin
 const showForm = ref(false)
 const applying = ref(false)
 const submitted = ref(false)
@@ -23,7 +27,7 @@ const applyForm = reactive({
 
 async function handleApply() {
   if (!applyForm.name || !applyForm.url) {
-    submitError.value = '请填写网站名称和链接'
+    submitError.value = 'Enter the site name and URL.'
     return
   }
   applying.value = true
@@ -44,60 +48,24 @@ async function handleApply() {
       submitted.value = true
     } else {
       const err = await resp.json()
-      submitError.value = err.error || '提交失败，请稍后再试'
+      submitError.value = err.error || 'Unable to submit. Please try again.'
     }
   } catch {
-    submitError.value = '网络错误，请稍后再试'
+    submitError.value = 'Connection failed. Please try again.'
   } finally {
     applying.value = false
   }
 }
 
-// ── Twikoo ──
-declare global {
-  interface Window {
-    twikoo?: { init: (opts: Record<string, unknown>) => void }
-  }
-}
+useComments(props.twikooEnvId, '#tcomment-friends', '/friends')
 
-let timer: ReturnType<typeof setTimeout> | null = null
-
-onMounted(() => {
-  timer = setTimeout(loadTwikoo, 300)
-})
-
-onUnmounted(() => {
-  if (timer) clearTimeout(timer)
-})
-
-function loadTwikoo() {
-  const existing = document.querySelector('script[src*="twikoo"]')
-  if (existing) {
-    if (window.twikoo) initTwikoo()
-    return
-  }
-  const script = document.createElement('script')
-  script.src = 'https://cdn.jsdelivr.net/npm/twikoo@1.7.14/dist/twikoo.min.js'
-  script.onload = () => { if (window.twikoo) initTwikoo() }
-  document.body.appendChild(script)
-}
-
-function initTwikoo() {
-  if (!props.twikooEnvId) return
-  window.twikoo?.init({
-    envId: props.twikooEnvId,
-    el: '#tcomment-friends',
-    path: '/friends',
-    lang: 'zh-CN',
-  })
-}
 </script>
 
 <template>
   <div class="friends-page">
     <div class="friends-content">
       <div class="header">
-        友链
+        Friends
       </div>
       <div class="grid">
         <a
@@ -108,58 +76,58 @@ function initTwikoo() {
           rel="noopener"
           class="friend-card"
         >
-          <img v-if="friend.thumbnail" :src="friend.thumbnail" :alt="friend.name" class="thumbnail" />
+          <img v-if="friend.thumbnail && !broken.has(friend.thumbnail)" :src="friend.thumbnail" alt="" class="thumbnail" @error="broken.add(friend.thumbnail)" />
           <div class="card-body">
             <div class="card-header">
-              <img :src="friend.avatar" :alt="friend.name" class="card-avatar" />
+              <img v-if="friend.avatar && !broken.has(friend.avatar)" :src="friend.avatar" alt="" class="card-avatar" @error="broken.add(friend.avatar)" />
+              <span v-else class="card-avatar initials" aria-hidden="true">{{ friend.name.slice(0, 1).toUpperCase() }}</span>
               <h3 class="card-name">{{ friend.name }}</h3>
             </div>
             <p class="card-desc">{{ friend.description }}</p>
           </div>
-          <span class="visit-hint">访问 &rarr;</span>
+          <span class="visit-hint">Visit &rarr;</span>
         </a>
       </div>
 
-      <!-- 本站友链 -->
+      <!-- Site details -->
       <div class="my-link-section">
-        <div class="my-link-title">本站友链信息 <span class="owo">OωO</span></div>
+        <div class="my-link-title">Link to this site</div>
         <div class="my-link-code">
-          <p><span class="label">Name</span>     REDEYESの终端</p>
-          <p><span class="label">Link</span>     https://www.redeyes.top/</p>
-          <p><span class="label">Avatar</span>   https://bucket.redeyes.top/avater.webp</p>
-          <p><span class="label">Desc</span>     努力学网络的计科人</p>
-          <p><span class="label">Snapshot</span> https://bucket.redeyes.top/2024/10/20/82681b.webp</p>
+          <p><span class="label">Name</span>     {{ siteConfig.title }}</p>
+          <p><span class="label">Link</span>     {{ siteUrl }}</p>
+          <p v-if="siteConfig.avatar"><span class="label">Avatar</span>   {{ siteConfig.avatar }}</p>
+          <p v-if="siteConfig.bio"><span class="label">Desc</span>     {{ siteConfig.bio.split('\n')[0] }}</p>
         </div>
       </div>
 
-      <!-- 友链申请 -->
+      <!-- Link request -->
       <div class="apply-section">
-        <div class="apply-toggle" @click="showForm = !showForm">
-          <span class="apply-title">申请友链 <span class="owo">{{ showForm ? '▼' : '▶' }}</span></span>
-        </div>
+        <button type="button" :aria-expanded="showForm" class="apply-toggle" @click="showForm = !showForm">
+          <span class="apply-title">Request a link <span class="owo">{{ showForm ? '▼' : '▶' }}</span></span>
+        </button>
         <form v-if="showForm" class="apply-form" @submit.prevent="handleApply">
           <div class="form-row">
-            <label class="form-label">网站名称 <span class="required">*</span></label>
-            <input v-model="applyForm.name" type="text" class="form-input" placeholder="你的网站名称" required />
+            <label class="form-label">Site name <span class="required">*</span></label>
+            <input v-model="applyForm.name" type="text" class="form-input" placeholder="Your site name" required />
           </div>
           <div class="form-row">
-            <label class="form-label">网站链接 <span class="required">*</span></label>
+            <label class="form-label">Site URL <span class="required">*</span></label>
             <input v-model="applyForm.url" type="url" class="form-input" placeholder="https://..." required />
           </div>
           <div class="form-row">
-            <label class="form-label">头像链接</label>
+            <label class="form-label">Avatar URL</label>
             <input v-model="applyForm.avatar" type="url" class="form-input" placeholder="https://...avatar.png" />
           </div>
           <div class="form-row">
-            <label class="form-label">网站描述</label>
-            <input v-model="applyForm.description" type="text" class="form-input" placeholder="简短描述你的网站" />
+            <label class="form-label">Description</label>
+            <input v-model="applyForm.description" type="text" class="form-input" placeholder="A short description of your site" />
           </div>
           <div class="form-row">
-            <label class="form-label">缩略图链接</label>
+            <label class="form-label">Thumbnail URL</label>
             <input v-model="applyForm.thumbnail" type="url" class="form-input" placeholder="https://...thumbnail.png" />
           </div>
-          <button type="submit" class="apply-btn" :disabled="applying">
-            {{ applying ? '提交中...' : submitted ? '已提交 ✓' : '提交申请' }}
+          <button type="submit" class="apply-btn" :disabled="applying || submitted">
+            {{ applying ? 'Sending…' : submitted ? 'Sent ✓' : 'Submit request' }}
           </button>
           <p v-if="submitError" class="apply-error">{{ submitError }}</p>
         </form>
@@ -176,7 +144,7 @@ function initTwikoo() {
 <style scoped>
 .friends-page {
   height: 100%;
-  padding: 2rem;
+  padding: clamp(1rem, 5vw, 2rem);
 }
 
 .friends-content {
@@ -205,25 +173,27 @@ function initTwikoo() {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(285px, 100%), 1fr));
   gap: 1rem;
 }
 
 .friend-card {
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   border: 1px solid var(--dark-gray);
   border-radius: 6px;
   overflow: hidden;
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color 0.2s, background 0.2s, transform .25s;
   background: rgba(0, 0, 0, 0.1);
 }
 
 .friend-card:hover {
+  transform: translateY(-3px);
   border-color: var(--green);
-  background: rgba(163, 190, 140, 0.06);
+  background: rgba(113, 243, 217, 0.06);
 }
 
 .thumbnail {
@@ -235,6 +205,7 @@ function initTwikoo() {
 .card-body {
   padding: 0.8em 1em;
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .card-header {
@@ -251,6 +222,13 @@ function initTwikoo() {
   flex-shrink: 0;
 }
 
+.initials {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+  color: var(--bg);
+  font-weight: bold;
+}
 .card-name {
   color: var(--yellow);
   font-size: 1em;
@@ -275,10 +253,10 @@ function initTwikoo() {
   color: var(--green);
 }
 
-/* ── 本站友链 ── */
+/* ── Site details ── */
 .my-link-section {
   max-width: 480px;
-  margin: 0 auto;
+  margin: 2.5em auto 1em;
 }
 
 .my-link-title {
@@ -295,6 +273,7 @@ function initTwikoo() {
 }
 
 .my-link-code {
+  overflow-wrap: anywhere;
   background: rgba(0, 0, 0, 0.2);
   border: 1px solid var(--dark-gray);
   border-radius: 4px;
@@ -310,7 +289,7 @@ function initTwikoo() {
 }
 
 .label {
-  color: rgb(163, 190, 140);
+  color: var(--green);
 }
 
 /* ── Divider ── */
@@ -327,6 +306,10 @@ function initTwikoo() {
 }
 
 .apply-toggle {
+  width: 100%;
+  font: inherit;
+  background: none;
+  border: 0;
   cursor: pointer;
   padding: 0.5em 0;
   text-align: center;

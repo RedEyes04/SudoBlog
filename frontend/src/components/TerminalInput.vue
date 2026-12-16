@@ -13,8 +13,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:command': [value: string]
   execute: []
-  selectPost: []
-  goBackFromPost: []
   navigatePostList: [direction: 'up' | 'down']
   clear: []
   tabComplete: []
@@ -24,7 +22,7 @@ const emit = defineEmits<{
 const inputRef = ref<HTMLInputElement | null>(null)
 
 onMounted(() => {
-  inputRef.value?.focus()
+  if (window.matchMedia('(pointer: fine)').matches) focusInput()
 })
 
 function focusInput() {
@@ -34,6 +32,7 @@ function focusInput() {
 defineExpose({ focusInput })
 
 function handleKeydown(e: KeyboardEvent) {
+  if (e.isComposing || e.keyCode === 229) return
   if (e.key === 'l' && e.ctrlKey) {
     e.preventDefault()
     emit('clear')
@@ -41,12 +40,13 @@ function handleKeydown(e: KeyboardEvent) {
   }
 
   if (e.key === 'c' && e.ctrlKey) {
+    if (inputRef.value?.selectionStart !== inputRef.value?.selectionEnd || window.getSelection()?.toString()) return
     e.preventDefault()
     emit('update:command', '')
     return
   }
 
-  if (e.key === 'Tab') {
+  if (e.key === 'Tab' && !e.shiftKey && props.command) {
     e.preventDefault()
     emit('tabComplete')
     return
@@ -54,11 +54,7 @@ function handleKeydown(e: KeyboardEvent) {
 
   if (e.key === 'Enter') {
     e.preventDefault()
-    if (props.mode === 'posts-list' && props.command === '') {
-      emit('selectPost')
-    } else {
-      emit('execute')
-    }
+    emit('execute')
     nextTick(() => inputRef.value?.focus())
     return
   }
@@ -96,7 +92,11 @@ function handleKeydown(e: KeyboardEvent) {
         class="terminal-input"
         autocomplete="off"
         spellcheck="false"
-        autofocus
+        aria-label="Terminal command"
+        :placeholder="props.mode === 'posts-list' ? 'Post number or command' : 'Type a command…'"
+        autocapitalize="off"
+        autocorrect="off"
+        enterkeyhint="go"
         @input="emit('update:command', ($event.target as HTMLInputElement).value)"
         @keydown="handleKeydown"
       />
@@ -109,7 +109,8 @@ function handleKeydown(e: KeyboardEvent) {
 
 <style scoped>
 .input-wrapper {
-  margin-top: 0.25rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .input-line {
@@ -131,8 +132,8 @@ function handleKeydown(e: KeyboardEvent) {
   padding: 0;
   margin: 0;
   min-width: 0;
-  caret-color: rgba(229, 233, 240, 0.45);
-  caret-shape: block;
+  caret-color: var(--yellow);
+  padding-left: .16em;
 }
 
 .tab-hints {
@@ -140,11 +141,19 @@ function handleKeydown(e: KeyboardEvent) {
   flex-wrap: wrap;
   gap: 0.5em 1em;
   margin-top: 0.3em;
+  max-height: 20vh;
+  overflow: auto;
   padding-left: 0.2em;
 }
 
 .hint {
-  color: var(--dark-gray);
+  color: var(--gray);
   font-size: 0.9em;
+}
+.terminal-input::placeholder { color: #8693b5; font-size: .86em; }
+@media (max-width: 768px) {
+  .input-line { align-items: center; }
+  .input-line :deep(.prompt-host), .input-line :deep(.prompt-at), .input-line :deep(.prompt-user) { display: none; }
+  .terminal-input { display: block; width: 100%; font-size: 16px; }
 }
 </style>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { useComments } from '../../composables/useComments'
+import { onMounted, ref } from 'vue'
 import type { AboutData } from '../../types'
 
 const props = defineProps<{
@@ -10,45 +11,12 @@ const props = defineProps<{
 const visible = ref(false)
 const treeReady = ref(false)
 
-let timer: ReturnType<typeof setTimeout> | null = null
 onMounted(() => {
   requestAnimationFrame(() => { visible.value = true })
-  setTimeout(() => { treeReady.value = true }, 350)
-  timer = setTimeout(loadTwikoo, 500)
+  requestAnimationFrame(() => { treeReady.value = true })
 })
 
-onUnmounted(() => {
-  if (timer) clearTimeout(timer)
-})
-
-// ── Twikoo ──
-declare global {
-  interface Window {
-    twikoo?: { init: (opts: Record<string, unknown>) => void }
-  }
-}
-
-function loadTwikoo() {
-  const existing = document.querySelector('script[src*="twikoo"]')
-  if (existing) {
-    if (window.twikoo) initTwikoo()
-    return
-  }
-  const script = document.createElement('script')
-  script.src = 'https://cdn.jsdelivr.net/npm/twikoo@1.7.14/dist/twikoo.min.js'
-  script.onload = () => { if (window.twikoo) initTwikoo() }
-  document.body.appendChild(script)
-}
-
-function initTwikoo() {
-  if (!props.twikooEnvId) return
-  window.twikoo?.init({
-    envId: props.twikooEnvId,
-    el: '#tcomment-about',
-    path: '/about',
-    lang: 'zh-CN',
-  })
-}
+useComments(props.twikooEnvId, '#tcomment-about', '/about')
 
 const tagline = 'Developer  ·  Runner  ·  Cybersecurity Explorer'
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, computed } from 'vue'
+import { useComments } from '../../composables/useComments'
+import { onMounted, ref, computed } from 'vue'
 import type { Project } from '../../types'
 import { githubUsername } from '../../data/projects'
 
@@ -9,8 +10,10 @@ const props = defineProps<{
 }>()
 
 const visible = ref(false)
+const failedImages = ref(new Set<string>())
 
 // ── Global GitHub heatmap ──
+const startDate = ref('')
 const contributions = ref<number[][]>([])
 const totalContributions = ref(0)
 const loadingContributions = ref(false)
@@ -22,12 +25,8 @@ onMounted(() => {
   if (githubUsername.value) {
     fetchContributions(githubUsername.value)
   }
-  timer = setTimeout(loadTwikoo, 500)
 })
 
-onUnmounted(() => {
-  if (timer) clearTimeout(timer)
-})
 
 async function fetchContributions(username: string) {
   loadingContributions.value = true
@@ -37,14 +36,11 @@ async function fetchContributions(username: string) {
     const resp = await fetch(`/api/github/contributions?username=${encodeURIComponent(username)}`)
     if (!resp.ok) throw new Error('Failed')
     const data = await resp.json()
+    startDate.value = data.startDate
     contributions.value = data.contributions
     totalContributions.value = data.totalContributions || 0
   } catch {
-    contribError.value = 'Failed to load'
-    contributions.value = Array.from({ length: 7 }, () =>
-      Array.from({ length: 53 }, () => Math.random() > 0.8 ? Math.floor(Math.random() * 5) : 0)
-    )
-    totalContributions.value = 0
+    contribError.value = 'GitHub activity is unavailable.'
   } finally {
     loadingContributions.value = false
   }
@@ -55,24 +51,24 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 const monthLabels = computed(() => {
   const labels: { col: number; label: string }[] = []
-  const now = new Date()
-  const start = new Date(now)
-  start.setDate(start.getDate() - 52 * 7 + 1)
-  const startDay = start.getDay()
-  start.setDate(start.getDate() - startDay)
-
-  const current = new Date(start)
-  let lastMonth = current.getMonth()
-  for (let w = 0; w < 53 && current <= now; w++) {
-    const month = current.getMonth()
+  const current = new Date(startDate.value)
+  let lastMonth = current.getUTCMonth()
+  for (let w = 0; w < (contributions.value[0]?.length || 0); w++) {
+    const month = current.getUTCMonth()
     if (month !== lastMonth || w === 0) {
       labels.push({ col: w, label: MONTHS[month] })
       lastMonth = month
     }
-    current.setDate(current.getDate() + 7)
+    current.setUTCDate(current.getUTCDate() + 7)
   }
   return labels
 })
+
+function cellLabel(day: number, week: number, level: number) {
+  const date = new Date(startDate.value)
+  date.setUTCDate(date.getUTCDate() + 7 * week + day)
+  return date.toISOString().slice(0, 10) + ' · Activity level ' + level + '/4'
+}
 
 function cellClass(level: number): string {
   if (level <= 0) return 'cell-0'
@@ -82,36 +78,8 @@ function cellClass(level: number): string {
   return 'cell-4'
 }
 
-// ── Twikoo ──
-declare global {
-  interface Window {
-    twikoo?: { init: (opts: Record<string, unknown>) => void }
-  }
-}
+useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
 
-let timer: ReturnType<typeof setTimeout> | null = null
-
-function loadTwikoo() {
-  const existing = document.querySelector('script[src*="twikoo"]')
-  if (existing) {
-    if (window.twikoo) initTwikoo()
-    return
-  }
-  const script = document.createElement('script')
-  script.src = 'https://cdn.jsdelivr.net/npm/twikoo@1.7.14/dist/twikoo.min.js'
-  script.onload = () => { if (window.twikoo) initTwikoo() }
-  document.body.appendChild(script)
-}
-
-function initTwikoo() {
-  if (!props.twikooEnvId) return
-  window.twikoo?.init({
-    envId: props.twikooEnvId,
-    el: '#tcomment-projects',
-    path: '/projects',
-    lang: 'zh-CN',
-  })
-}
 </script>
 
 <template>
@@ -121,12 +89,11 @@ function initTwikoo() {
       <div class="header">Projects</div>
 
       <div v-if="projects.length === 0" class="empty-state">
-        <p>还没有添加项目。</p>
-        <p class="muted">在后台管理页面中配置你的项目列表。</p>
+        <p>No projects yet.</p>
       </div>
 
       <!-- Project rows: text left, image right with blur -->
-      <div v-for="project in projects" :key="project.name" class="project-row">
+      <div v-for="project in projects" :key="project.id || project.name" class="project-row">
         <a :href="project.link" target="_blank" rel="noopener" class="row-inner">
           <!-- Text content (left) -->
           <div class="row-info">
@@ -138,8 +105,8 @@ function initTwikoo() {
           </div>
 
           <!-- Image (right) with blur gradient on left edge -->
-          <div v-if="project.image" class="row-image">
-            <img :src="project.image" :alt="project.name" />
+          <div v-if="project.image && !failedImages.has(project.image)" class="row-image">
+            <img :src="project.image" :alt="project.name" @error="failedImages.add(project.image)" />
           </div>
           <div v-else class="row-image row-image-empty">
             <span class="image-placeholder">{{ project.name[0] }}</span>
@@ -150,22 +117,25 @@ function initTwikoo() {
       <!-- Global GitHub heatmap -->
       <div class="heatmap-section">
         <div v-if="!githubUsername && !contribUsername" class="heatmap-placeholder">
-          <p>GitHub 用户名未配置。</p>
-          <p class="muted">在后台设置中配置 GitHub 用户名以显示贡献热力图。</p>
+          <p>No GitHub profile connected.</p>
         </div>
 
         <div v-else-if="loadingContributions" class="heatmap-loading">
-          <p>Loading {{ contribUsername || githubUsername }}'s contributions...</p>
+          <p>Loading activity for {{ contribUsername }}…</p>
         </div>
 
+        <div v-else-if="contribError" class="heatmap-error">
+          {{ contribError }}
+          <button type="button" @click="fetchContributions(githubUsername)">Retry</button>
+        </div>
         <div v-else class="heatmap-wrapper">
-          <div v-if="contribError" class="heatmap-error">{{ contribError }}</div>
 
+          <p class="contrib-total">@{{ contribUsername }} · {{ totalContributions.toLocaleString() }} contributions in the last year</p>
           <div class="heatmap-scroll">
             <div class="heatmap-grid-wrapper">
               <div class="month-row">
                 <span class="day-label-spacer" />
-                <div class="month-labels">
+                <div class="month-labels" :style="{ gridTemplateColumns: 'repeat(' + contributions[0]?.length + ', 12px)' }">
                   <span
                     v-for="m in monthLabels"
                     :key="m.col"
@@ -187,7 +157,7 @@ function initTwikoo() {
                       v-for="(count, w) in row"
                       :key="w"
                       :class="['cell', cellClass(count)]"
-                      :title="`${count} contributions`"
+                      :title="cellLabel(d, w, count)"
                     />
                   </div>
                 </div>
@@ -203,9 +173,7 @@ function initTwikoo() {
                 <span class="legend-label">More</span>
               </div>
 
-              <p v-if="totalContributions > 0" class="contrib-total">
-                {{ totalContributions.toLocaleString() }} contributions in the last year
-              </p>
+
             </div>
           </div>
         </div>
@@ -269,14 +237,15 @@ function initTwikoo() {
   border-radius: 6px;
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color 0.2s, background 0.2s, transform .25s;
   background: rgba(0, 0, 0, 0.1);
   overflow: hidden;
 }
 
 .row-inner:hover {
+  transform: translateY(-3px);
   border-color: var(--green);
-  background: rgba(163, 190, 140, 0.04);
+  background: rgba(113, 243, 217, 0.04);
 }
 
 /* ── Text content (left) ── */
@@ -290,7 +259,7 @@ function initTwikoo() {
 }
 
 .project-name {
-  color: var(--blue);
+  color: var(--gray);
   font-size: 0.95em;
   font-weight: 600;
   margin-bottom: 0.3em;
@@ -312,7 +281,7 @@ function initTwikoo() {
 .tag {
   display: inline-block;
   padding: 0.1em 0.5em;
-  background: rgba(163, 190, 140, 0.12);
+  background: rgba(113, 243, 217, 0.12);
   color: var(--green);
   border-radius: 3px;
   font-size: 0.7em;
@@ -368,6 +337,15 @@ function initTwikoo() {
 
 .heatmap-placeholder p { margin: 0.3em 0; }
 
+.heatmap-error button {
+  background: transparent;
+  color: var(--green);
+  margin-left: 1em;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
 .heatmap-error {
   text-align: center;
   color: var(--red);
@@ -398,10 +376,9 @@ function initTwikoo() {
 
 .month-labels {
   display: grid;
-  grid-template-columns: repeat(53, 12px);
   gap: 3px;
   font-size: 0.65em;
-  color: var(--dark-gray);
+  color: #acbad0;
 }
 
 .month-label {
@@ -426,7 +403,7 @@ function initTwikoo() {
   height: 12px;
   line-height: 12px;
   font-size: 0.6em;
-  color: var(--dark-gray);
+  color: #acbad0;
   font-family: var(--font);
 }
 
@@ -448,10 +425,10 @@ function initTwikoo() {
 }
 
 .cell-0 { background: rgba(255, 255, 255, 0.04); }
-.cell-1 { background: rgba(163, 190, 140, 0.2); }
-.cell-2 { background: rgba(163, 190, 140, 0.4); }
-.cell-3 { background: rgba(163, 190, 140, 0.65); }
-.cell-4 { background: rgba(163, 190, 140, 0.9); }
+.cell-1 { background: rgba(113, 243, 217, 0.2); }
+.cell-2 { background: rgba(113, 243, 217, 0.4); }
+.cell-3 { background: rgba(113, 243, 217, 0.65); }
+.cell-4 { background: rgba(113, 243, 217, 0.9); }
 
 .legend {
   display: flex;
@@ -464,7 +441,7 @@ function initTwikoo() {
 
 .legend-label {
   font-size: 0.6em;
-  color: var(--dark-gray);
+  color: #acbad0;
   margin: 0 2px;
   font-family: var(--font);
 }
@@ -474,11 +451,10 @@ function initTwikoo() {
 }
 
 .contrib-total {
-  text-align: right;
-  font-size: 0.7em;
+  text-align: left;
+  font-size: .9em;
   color: var(--gray);
-  margin-top: 4px;
-  padding-left: 32px;
+  margin-bottom: 1em;
 }
 
 /* ── Divider ── */

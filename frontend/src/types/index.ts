@@ -58,24 +58,12 @@ export interface AboutData {
 
 export type TerminalMode = 'home' | 'posts-list' | 'post-detail' | 'about' | 'friends' | 'projects'
 
-export type OutputComponentName =
-  | 'WelcomeBanner'
-  | 'PostsList'
-  | 'PostDetail'
-  | 'AboutView'
-  | 'FriendsList'
-  | 'HelpOutput'
-  | 'ProjectsView'
-
-export interface ComponentEntry {
-  name: OutputComponentName
-  props: Record<string, unknown>
-}
-
 export interface HistoryEntry {
   id: number
+  cwd: string
   command: string
-  type: 'html' | 'component'
-  html?: string
-  component?: ComponentEntry
+  type: 'text' | 'help' | 'banner' | 'posts'
+  text?: string
+  posts?: Post[]
+  query?: string
 }

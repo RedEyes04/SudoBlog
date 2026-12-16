@@ -1,91 +1,34 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
-import type { HistoryEntry, OutputComponentName } from '../types'
+import type { HistoryEntry } from '../types'
+import { asciiBanner, siteConfig } from '../data/config'
 import TerminalPrompt from './TerminalPrompt.vue'
 import WelcomeBanner from './output/WelcomeBanner.vue'
 import PostsList from './output/PostsList.vue'
-import PostDetail from './output/PostDetail.vue'
-import AboutView from './output/AboutView.vue'
-import FriendsList from './output/FriendsList.vue'
 import HelpOutput from './output/HelpOutput.vue'
-import ProjectsView from './output/ProjectsView.vue'
 
-const props = defineProps<{
-  history: HistoryEntry[]
-  cwd?: string
-}>()
-
-const componentMap: Record<OutputComponentName, Component> = {
-  WelcomeBanner,
-  PostsList,
-  PostDetail,
-  AboutView,
-  FriendsList,
-  HelpOutput,
-  ProjectsView,
-}
-
-// These are rendered full-screen by TerminalContainer, not inline
-const fullscreenComponents = new Set<OutputComponentName>(['PostDetail', 'AboutView', 'FriendsList', 'ProjectsView'])
+defineProps<{ history: HistoryEntry[], selected: number }>()
+defineEmits<{ run: [cmd: string], open: [slug: string], search: [] }>()
 </script>
 
 <template>
-  <div v-for="entry in props.history" :key="entry.id" class="history-entry">
-    <!-- Command line -->
-    <div class="command-line">
-      <TerminalPrompt :cwd="props.cwd" />
-      <span class="command-text">{{ entry.command }}</span>
-    </div>
-
-    <!-- Output by type -->
-    <div v-if="entry.type === 'html' && entry.html" class="output-html" v-html="entry.html" />
-    <!-- Fullscreen components: show nothing inline (rendered by TerminalContainer) -->
-    <div v-else-if="entry.type === 'component' && entry.component && fullscreenComponents.has(entry.component.name)" class="output-html">
-      <span class="muted">（全屏视图）</span>
-    </div>
-    <component
-      v-else-if="entry.type === 'component' && entry.component"
-      :is="componentMap[entry.component.name]"
-      v-bind="entry.component.props"
-    />
+  <div v-for="(entry, i) in history" :key="entry.id" class="history-entry">
+    <div v-if="entry.type !== 'banner'" class="command-line"><TerminalPrompt :cwd="entry.cwd" />{{ entry.command }}</div>
+    <div v-if="entry.type === 'text'" class="output">{{ entry.text }}</div>
+    <WelcomeBanner v-else-if="entry.type === 'banner'" :banner="asciiBanner" :config="siteConfig" />
+    <HelpOutput v-else-if="entry.type === 'help'" :compact="i === 1 && history[0]?.type === 'banner'" @run="$emit('run', $event)" @search="$emit('search')" />
+    <PostsList v-else-if="entry.posts" :posts="entry.posts" :selected-index="selected"
+      :query="entry.query" @open="$emit('open', $event)" />
   </div>
 </template>
 
 <style scoped>
-.history-entry {
-  margin-bottom: 0;
-  animation: entryFadeIn 0.35s ease-out both;
+.history-entry { animation: enter .32s ease-out both; }
+.history-entry + .history-entry { margin-top: 1.6em; }
+.history-entry:has(.welcome) { animation: none; }
+@keyframes enter {
+  from { opacity: 0; transform: translateY(.5em); }
+  to { opacity: 1; transform: none; }
 }
-
-@keyframes entryFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.command-line {
-  display: flex;
-  align-items: baseline;
-  line-height: 1.6;
-}
-
-.command-text {
-  color: var(--fg);
-}
-
-.output-html {
-  white-space: pre-wrap;
-  line-height: 1.6;
-  margin-bottom: 0.75rem;
-}
-
-.muted {
-  color: var(--dark-gray);
-  font-style: italic;
-}
+.output { white-space: pre-wrap; color: var(--gray); }
+.command-line { margin-bottom: 1em; color: var(--fg); }
 </style>

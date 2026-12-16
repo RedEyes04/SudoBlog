@@ -5,22 +5,22 @@
 }
 
 :root {
-  --bg: #2E3440;
-  --fg: #E5E9F0;
-  --green: #A3BE8C;
-  --yellow: #EBCB8B;
-  --blue: #5E81AC;
-  --red: #BF616A;
-  --gray: #88C0D0;
-  --dark-gray: #4C566A;
-  --bg-dark: #242933;
-  --bg-input: rgba(0, 0, 0, 0.15);
-  --font: 'Hack NF', 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+  --bg: #080b19;
+  --fg: #eaeafd;
+  --green: #71f3d9;
+  --yellow: #ffc696;
+  --blue: #bea5ff;
+  --red: #ff8daa;
+  --gray: #aeb9d6;
+  --dark-gray: #303650;
+  --bg-dark: #080b19;
+  --bg-input: #11172d;
+  --font: 'Hack NF', 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Microsoft YaHei', 'PingFang SC', monospace;
   --font-size: 18px;
   --line-height: 1.6;
   --border-color: var(--yellow);
-  --scrollbar-bg: #1e252e;
-  --scrollbar-thumb: #4C566A;
+  --scrollbar-bg: transparent;
+  --scrollbar-thumb: #41446b;
 }
 
 * {
@@ -74,6 +74,20 @@ body {
   background: var(--gray);
 }
 
+.terminal-shell :focus-visible:not(input, textarea) {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.terminal-shell.paused,
+.terminal-shell.paused *,
+.terminal-shell.paused *::before,
+.terminal-shell.paused *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
 /* Selection */
 ::selection {
   background: var(--dark-gray);
@@ -112,7 +126,7 @@ a:hover {
 }
 
 .markdown-body code {
-  background: #3B4252;
+  background: var(--bg-input);
   padding: 0.1em 0.3em;
   border-radius: 3px;
   font-family: var(--font);
@@ -120,7 +134,7 @@ a:hover {
 }
 
 .markdown-body pre {
-  background: #3B4252;
+  background: var(--bg-input);
   padding: 1em;
   border-radius: 4px;
   overflow-x: auto;
@@ -174,7 +188,7 @@ a:hover {
 }
 
 .markdown-body th {
-  background: #3B4252;
+  background: var(--bg-input);
   color: var(--green);
 }
 

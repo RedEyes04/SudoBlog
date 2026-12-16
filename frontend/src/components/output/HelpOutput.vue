@@ -1,105 +1,135 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, nextTick } from 'vue'
+import CommandIcon from './CommandIcon.vue'
 
-const allCommands = [
-  { cmd: 'cd posts', desc: '进入文章目录' },
-  { cmd: 'cd ..', desc: '返回上一级' },
-  { cmd: 'ls', desc: '列出当前目录内容' },
-  { cmd: 'vim <id>', desc: '打开指定文章' },
-  { cmd: 'vim about.md', desc: '查看关于页面' },
-  { cmd: 'vim friends.md', desc: '查看友链页面' },
-  { cmd: 'project', desc: '查看项目 & GitHub 热力图' },
-  { cmd: 'vim projects.md', desc: '同上（vim 风格）' },
-  { cmd: ':wq', desc: '退出 vim / 返回' },
-  { cmd: 'clear', desc: '清屏（或 Ctrl+L）' },
-  { cmd: 'banner', desc: '显示欢迎横幅' },
-  { cmd: 'whoami', desc: '显示当前用户' },
-  { cmd: 'date', desc: '显示当前日期时间' },
-  { cmd: 'echo', desc: '输出文本到终端' },
-  { cmd: 'help', desc: '显示此帮助信息' },
+defineProps<{ compact?: boolean }>()
+defineEmits<{ run: [cmd: string], search: [] }>()
+const expanded = ref(false)
+const more = ref<HTMLElement>()
+function toggleExtra() {
+  expanded.value = !expanded.value
+  if (expanded.value) nextTick(() => more.value?.scrollIntoView({ block: 'nearest' }))
+}
+const primary = [
+  ['posts', 'cd posts', 'Browse posts'],
+  ['projects', 'project', 'Explore projects'],
+  ['about', 'vim about.md', 'About me'],
+  ['friends', 'vim friends.md', 'Friends & links'],
+  ['search', 'search', 'Find a post'],
 ]
-
-const half = Math.ceil(allCommands.length / 2)
-const leftCol = computed(() => allCommands.slice(0, half))
-const rightCol = computed(() => allCommands.slice(half))
+const extra = [
+  ['vim 1', 'Read the first post'],
+  ['ls', 'List files'],
+  ['cd ..', 'Go up one level'],
+  [':wq', 'Exit reader'],
+  ['clear', 'Clear the screen'],
+  ['whoami', 'Show username'],
+  ['date', 'Show local time'],
+  ['banner', 'Return home'],
+]
 </script>
 
 <template>
-  <div class="help-output">
-    <div class="help-header">可用命令</div>
-    <div class="help-columns">
-      <div class="help-col">
-        <div v-for="item in leftCol" :key="item.cmd" class="help-row">
-          <span class="help-cmd">{{ item.cmd }}</span>
-          <span class="help-desc">{{ item.desc }}</span>
-        </div>
-      </div>
-      <div class="help-col">
-        <div v-for="item in rightCol" :key="item.cmd" class="help-row">
-          <span class="help-cmd">{{ item.cmd }}</span>
-          <span class="help-desc">{{ item.desc }}</span>
-        </div>
-      </div>
+  <section aria-label="Command guide">
+    <button v-for="([icon, cmd, desc], i) in primary" :key="cmd" :style="{ '--row': i }"
+      @click="cmd === 'search' ? $emit('search') : $emit('run', cmd)">
+      <CommandIcon :icon="icon" /><code>{{ cmd }}</code><span>{{ desc }}</span>
+    </button>
+    <button v-if="compact" class="more" :aria-expanded="expanded" @click="toggleExtra">
+      <CommandIcon icon="more" />
+      <span>{{ expanded ? 'Fewer commands' : 'More commands' }}</span>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M1 4h2v2h2v2h2V6h2V4h2v2H9v2H7v2H5V8H3V6H1z" fill="currentColor" />
+      </svg>
+    </button>
+    <div v-if="!compact || expanded" ref="more" class="extra">
+      <button v-for="[cmd, desc] in extra" :key="cmd" @click="$emit('run', cmd)">
+        <code>{{ cmd }}</code><span>{{ desc }}</span>
+      </button>
+      <p>Use <code>vim &lt;id&gt;</code> to read a post or <code>echo &lt;text&gt;</code> to print text.</p>
     </div>
-    <div class="help-footer">
-      <span class="hint-key">Tab</span> 自动补全 &nbsp;|&nbsp;
-      <span class="hint-key">&#x2191;&#x2193;</span> 浏览历史命令 &nbsp;|&nbsp;
-      <span class="hint-key">Ctrl+L</span> 清屏
+    <div class="keys">
+      <span><kbd>Tab</kbd> Complete</span>
+      <span><kbd>↑</kbd><kbd>↓</kbd> History</span>
+      <span><kbd>Ctrl</kbd> + <kbd>L</kbd> Clear</span>
     </div>
-  </div>
+  </section>
 </template>
 
 <style scoped>
-.help-output {
-  margin-bottom: 0.75rem;
-  animation: fadeIn 0.3s ease-out both;
+section { max-width: 33rem; }
+button {
+  --row: 5;
+  display: grid;
+  width: 100%;
+  grid-template-columns: 2.25em minmax(16ch, 43%) 1fr;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  font-size: .947em;
+  padding: .56em .25em .56em 0;
+  color: var(--gray);
+  background: none;
+  border: none;
+  position: relative;
+  transition: color .18s, transform .2s;
 }
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-.help-header {
+button:not(.more)::after {
+  content: '↗';
+  position: absolute;
+  right: 0;
   color: var(--green);
-  font-weight: bold;
-  margin-bottom: 0.6rem;
+  opacity: 0;
+  transform: translate(-6px, 6px);
+  transition: .2s;
 }
-
-.help-columns {
+button:not(.more):is(:hover, :focus-visible)::after { opacity: 1; transform: none; }
+button:is(:hover, :focus-visible) { transform: translateX(.45em); color: white; }
+button:is(:hover, :focus-visible) code { color: var(--green); }
+button:is(:hover, :focus-visible) > svg:first-child { animation: hop .36s ease-out; }
+code { font: inherit; font-weight: bold; color: #e6e6fd; }
+.more { grid-template-columns: 2.25em auto 1fr; color: var(--blue); }
+.more svg:last-child { margin-left: .6em; transition: transform .25s; }
+.more[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.extra { animation: row-in .3s both; }
+.extra button { padding-block: .36em; }
+.extra button code { grid-column: 2; }
+.extra p { font-size: .8em; margin: .6rem 0 .6rem 2.6em; color: var(--gray); }
+.keys {
   display: flex;
-  gap: 2em;
-  margin-bottom: 0.6rem;
+  flex-wrap: wrap;
+  gap: .8em 1.8em;
+  color: #a1adca;
+  font-size: .76em;
+  margin-top: 2.1em;
 }
-
-.help-col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2em;
+.keys span { white-space: nowrap; }
+kbd {
+  display: inline-block;
+  border: 1px solid #96a7e443;
+  border-bottom-width: 2px;
+  background: #141a30;
+  color: #c2cbe9;
+  border-radius: 4px;
+  font: inherit;
+  padding: .07em .43em;
 }
-
-.help-row {
-  display: flex;
-  gap: 0.5em;
+kbd + kbd { margin-left: .2em; }
+.starting section > button { animation: row-in .36s calc(.65s + var(--row) * .08s) backwards; }
+@keyframes row-in { from { opacity: 0; transform: translateX(-.9em); } }
+@keyframes hop { 45% { transform: translateY(-3px) rotate(-8deg); } }
+@media (max-width: 1000px) {
+  button { grid-template-columns: 2.15em 16ch 1fr; }
+  button:not(.more)::after { display: none; }
+  .keys { gap: .8em 1em; }
 }
-
-.help-cmd {
-  color: var(--yellow);
-  font-weight: 500;
-  white-space: nowrap;
+@media (max-width: 760px) {
+  button { font-size: 1em; min-height: 42px; }
+  .keys { margin-top: 1em; }
 }
-
-.help-desc {
-  color: var(--gray);
-}
-
-.help-footer {
-  color: var(--dark-gray);
-  font-size: 0.85em;
-}
-
-.hint-key {
-  color: var(--gray);
+@media (max-width: 370px) {
+  button { font-size: .9em; }
+  .extra p { margin-left: 0; }
 }
 </style>

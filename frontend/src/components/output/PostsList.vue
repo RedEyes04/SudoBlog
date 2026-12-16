@@ -4,37 +4,39 @@ import type { Post } from '../../types'
 defineProps<{
   posts: Post[]
   selectedIndex: number
-  onSelect: (index: number) => void
+  query?: string
 }>()
+defineEmits<{ open: [slug: string] }>()
 </script>
 
 <template>
   <div class="posts-list">
     <div class="header">
-      文章列表 <span class="count">（共 {{ posts.length }} 篇）</span>
+      {{ query ? 'Results for “' + query + '”' : 'Posts' }} <span class="count">/ {{ posts.length }}</span>
     </div>
+    <p v-if="!posts.length">{{ query ? 'No matches. Type cd posts to see all posts.' : 'No published posts yet.' }}</p>
     <div class="list">
-      <div
+      <button
         v-for="(post, index) in posts"
         :key="post.slug"
         class="post-item"
         :class="{ selected: index === selectedIndex }"
-        @click="onSelect(index)"
+        @click="$emit('open', post.slug)"
       >
         <span class="index">{{ String(index + 1).padStart(2, '0') }}.</span>
         <div class="post-info">
           <span class="title">{{ post.title }}</span>
-          <span class="meta">{{ post.date }} &mdash; {{ post.subtitle }}</span>
+          <span class="meta">{{ [post.date, post.subtitle, ...(post.tags || []).map(tag => '#' + tag)].filter(Boolean).join(' · ') }}</span>
         </div>
-        <span class="pinned-star" v-if="post.pinned">⭐️</span>
+        <span class="pinned-star" v-if="post.pinned">★</span>
         <span class="arrow" v-if="index === selectedIndex">&#x25B6;</span>
-      </div>
+      </button>
     </div>
-    <div class="footer-hint">
-      <span class="hint-key">&#x2191;&#x2193;</span> 选择 &nbsp;
-      <span class="hint-key">Enter</span> 或 <span class="hint-key">点击</span> 打开 &nbsp;
-      <span class="hint-key">vim {{ selectedIndex + 1 }}</span> 快速打开 #{{ selectedIndex + 1 }} &nbsp;
-      <span class="hint-key">cd ..</span> 返回上级
+    <div v-if="posts.length" class="footer-hint">
+      <span class="hint-key">↑ ↓</span> Select &nbsp;
+      <span class="hint-key">Enter</span> Open &nbsp;
+      <span class="hint-key">vim {{ selectedIndex + 1 }}</span> Read #{{ selectedIndex + 1 }} &nbsp;
+      <span class="hint-key">cd ..</span> Back
     </div>
   </div>
 </template>
@@ -66,9 +68,14 @@ defineProps<{
 }
 
 .post-item {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  border: none;
+  background: transparent;
   display: flex;
   align-items: center;
-  padding: 0.4em 0.5em;
+  padding: .95em 1em;
   border-radius: 3px;
   cursor: pointer;
   transition: background 0.15s;
@@ -80,9 +87,9 @@ defineProps<{
 }
 
 .post-item.selected {
-  background: rgba(163, 190, 140, 0.12);
+  background: rgba(113, 243, 217, 0.12);
   border-left: 3px solid var(--green);
-  padding-left: calc(0.5em - 3px);
+  padding-left: calc(1em - 3px);
 }
 
 .index {
@@ -124,12 +131,12 @@ defineProps<{
 }
 
 .footer-hint {
-  color: var(--dark-gray);
+  color: var(--gray);
   font-size: 0.85em;
   margin-top: 0.5rem;
 }
 
 .hint-key {
-  color: var(--gray);
+  color: var(--green);
 }
 </style>

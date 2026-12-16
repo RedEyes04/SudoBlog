@@ -1,325 +1,117 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { marked, Renderer } from 'marked'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 import type { Post } from '../../types'
+import { useComments } from '../../composables/useComments'
 
-declare global {
-  interface Window {
-    twikoo?: {
-      init: (opts: Record<string, unknown>) => void
-    }
-  }
-}
+const props = defineProps<{ post: Post, twikooEnvId?: string }>()
+useComments(props.twikooEnvId, '#tcomment', window.location.hash || '/')
 
-const props = defineProps<{
-  post: Post
-  twikooEnvId?: string
-}>()
-
-// ── TOC: extract headings from raw markdown ──
-interface TocItem {
-  id: string
-  text: string
-  level: number // 1 = h1, 2 = h2
-}
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^\w一-鿿＀-￯]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-}
-
-const tocItems = computed<TocItem[]>(() => {
-  const raw = props.post.content
-  const items: TocItem[] = []
-
-  // Extract markdown headings: # Title, ## Title
-  const cleanContent = raw.replace(/```[\s\S]*?```/g, '')
-  const mdRegex = /^(#{1,2})\s+(.+)$/gm
-  let match: RegExpExecArray | null
-  while ((match = mdRegex.exec(cleanContent)) !== null) {
-    const level = match[1].length
-    const text = match[2].trim()
-    items.push({ id: slugify(text), text, level })
-  }
-
-  // Extract HTML headings from editor-saved content: <h1>, <h2>
-  if (items.length === 0) {
-    const htmlRegex = /<h([12])[^>]*>(.+?)<\/h[12]>/gi
-    while ((match = htmlRegex.exec(raw)) !== null) {
-      const level = parseInt(match[1])
-      const text = match[2].replace(/<[^>]+>/g, '').trim()
-      if (text) items.push({ id: slugify(text), text, level })
-    }
-  }
-
-  return items
+// The parent keys this component by slug. Build the rendered article once per visit.
+const rendered = marked.parse(props.post.content, { async: false, breaks: true, gfm: true })
+const html = DOMPurify.sanitize(rendered, {
+  USE_PROFILES: { html: true },
+  FORBID_TAGS: ['style', 'form', 'button'],
+  FORBID_ATTR: ['style', 'name'],
 })
-
-// ── Active heading tracking ──
-const activeId = ref<string>('')
-
-let observer: IntersectionObserver | null = null
-
-function setupScrollSpy() {
-  const headings = document.querySelectorAll('.markdown-body h1[id], .markdown-body h2[id]')
-  if (headings.length === 0) return
-
-  observer = new IntersectionObserver(
-    (entries) => {
-      // Find the first heading that is currently intersecting (visible)
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          activeId.value = entry.target.id
-          break
-        }
-      }
-    },
-    { rootMargin: '-80px 0px -60% 0px', threshold: 0 }
-  )
-
-  headings.forEach((h) => observer!.observe(h))
-}
+const body = ref<HTMLElement>()
+const tocItems = ref<{ id: string, text: string, level: number }[]>([])
+const activeId = ref('')
+let observer: IntersectionObserver | undefined
 
 function scrollToHeading(id: string) {
-  const el = document.getElementById(id)
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    activeId.value = id
+  document.getElementById(id)?.scrollIntoView({ behavior: document.querySelector('.terminal-shell.paused') ? 'auto' : 'smooth', block: 'start' })
+  activeId.value = id
+}
+
+async function copyCode(button: HTMLButtonElement, text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    button.textContent = 'Copied'
+  } catch {
+    button.textContent = 'Select and copy'
   }
-}
-
-// ── Custom renderer: add ids to headings, language label + copy button to code blocks ──
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
-const renderer = new Renderer()
-
-// Add IDs to h1/h2 for TOC anchor linking
-
-renderer.heading = function ({ text, depth }: { text: string; depth: number }): string {
-  if (depth <= 2) {
-    const id = slugify(text)
-    return `<h${depth} id="${id}">${text}</h${depth}>`
-  }
-  return `<h${depth}>${text}</h${depth}>`
-}
-
-renderer.code = function ({ text, lang }: { text: string; lang?: string }): string {
-  const language = lang || 'code'
-  const safeCode = escapeHtml(text)
-  // Base64-encode original text so copy can retrieve it reliably,
-  // avoiding any HTML-entity or template-literal corruption.
-  const encoded = btoa(unescape(encodeURIComponent(text)))
-  return [
-    '<div class="code-block-wrapper">',
-      '<div class="code-block-header">',
-        '<span class="code-lang-label">' + language + '</span>',
-        '<button class="copy-btn">复制</button>',
-      '</div>',
-      '<pre><code class="language-' + language + '" data-code="' + encoded + '">' + safeCode + '</code></pre>',
-    '</div>',
-  ].join('')
-}
-
-/** Pre-process content before markdown rendering:
- *  - Strip Obsidian-style image width: ![alt|597](url) → ![alt](url)
- *  - Unwrap single outer <p> tag that wraps the entire content
- *  - Restore missing line breaks before markdown structural elements
- *  - Clean up stray "复制" labels from pasted code blocks
- */
-function preprocessContent(content: string): string {
-  let c = content
-  // Fix Obsidian image sizing: ![alt|600](url) → ![alt](url)
-  c = c.replace(/!\[([^\]]*)\|\d+\]\(/g, '![$1](')
-  // If entire content is wrapped in a single <p> tag, strip it
-  if (/^<p>[\s\S]*<\/p>$/.test(c.trim())) {
-    c = c.trim().replace(/^<p>/, '').replace(/<\/p>$/, '')
-  }
-
-  // Protect URLs from heading regex (URLs may contain # fragments)
-  const links: string[] = []
-  c = c.replace(/\[([^\]]*)\]\(([^)]+)\)/g, (m) => { links.push(m); return `\x00L${links.length - 1}\x00` })
-  const urls: string[] = []
-  c = c.replace(/https?:\/\/\S+/g, (m) => { if (m.includes('#')) { urls.push(m); return `\x00U${urls.length - 1}\x00` } return m })
-
-  // Protect code blocks from heading regexes — content inside ``` must not be touched
-  const codeBlocks: string[] = []
-  c = c.replace(/```[\s\S]*?```/g, (m) => { codeBlocks.push(m); return `\x00C${codeBlocks.length - 1}\x00` })
-
-  // Fix mangled headings: # # → ##, # # # → ###
-  c = c.replace(/# # # /g, '### ')
-  c = c.replace(/# # /g, '## ')
-  // Merge split headings: lone # with # on next line (optional blank line between) → ##
-  c = c.replace(/^#\s*\n\s*# /gm, '## ')
-  // Restore newlines before markdown headings (#, ##, ### — with or without trailing space)
-  c = c.replace(/([^\n])(#{1,3})([^\s#])/g, '$1\n$2 $3')
-  c = c.replace(/([^\n])(#{1,3})\s/g, '$1\n$2 ')
-  // Restore newlines before/after code fences
-  c = c.replace(/([^\n])\s*(```)/g, '$1\n$2')
-  c = c.replace(/(```)\s*([^\n`])/g, '$1\n$2')
-  // Clean stray "复制" labels
-  c = c.replace(/\n复制\n/g, '\n')
-  c = c.replace(/^复制\n/gm, '')
-  c = c.replace(/\n?code\n复制\n/g, '\n')
-  // Clean remaining stray lone # lines
-  c = c.replace(/^#\s*$/gm, '')
-  // Convert HTML entities
-  c = c.replace(/&nbsp;/g, ' ')
-
-  // Restore protected items
-  c = c.replace(/\x00C(\d+)\x00/g, (_, i) => codeBlocks[parseInt(i)])
-  c = c.replace(/\x00L(\d+)\x00/g, (_, i) => links[parseInt(i)])
-  c = c.replace(/\x00U(\d+)\x00/g, (_, i) => urls[parseInt(i)])
-
-  return c
-}
-
-const html = computed(() => {
-  return marked.parse(preprocessContent(props.post.content), {
-    breaks: true,
-    gfm: true,
-    renderer,
-  }) as string
-})
-
-// ── Twikoo comment system ──
-function loadTwikoo() {
-  const existing = document.querySelector('script[src*="twikoo"]')
-  if (existing) {
-    if (window.twikoo) initTwikoo()
-    return
-  }
-  const script = document.createElement('script')
-  script.src = 'https://cdn.jsdelivr.net/npm/twikoo@1.7.14/dist/twikoo.min.js'
-  script.onload = () => {
-    if (window.twikoo) initTwikoo()
-  }
-  document.body.appendChild(script)
-}
-
-function initTwikoo() {
-  if (!props.twikooEnvId) return
-  window.twikoo?.init({
-    envId: props.twikooEnvId,
-    el: '#tcomment',
-    path: window.location.hash || '/',
-    lang: 'zh-CN',
-  })
-}
-
-/** Post-render: add IDs to HTML headings, wrap raw code blocks with copy button */
-function enhanceContent() {
-  const el = document.querySelector('.post-content')
-  if (!el) return
-
-  // Add IDs to h1/h2 that don't have one (from TipTap HTML content)
-  el.querySelectorAll('h1, h2').forEach((h) => {
-    if (!h.id) h.id = slugify(h.textContent || '')
-  })
-
-  // Wrap raw <pre><code> blocks with copy button
-  el.querySelectorAll('pre').forEach((pre) => {
-    if (pre.closest('.code-block-wrapper')) return
-    const code = pre.querySelector('code')
-    const lang = code?.className.replace('language-', '') || 'code'
-    const text = code?.textContent || pre.textContent || ''
-    const encoded = btoa(unescape(encodeURIComponent(text)))
-    const wrapper = document.createElement('div')
-    wrapper.className = 'code-block-wrapper'
-    wrapper.innerHTML = [
-      '<div class="code-block-header">',
-        '<span class="code-lang-label">' + lang + '</span>',
-        '<button class="copy-btn">复制</button>',
-      '</div>',
-      '<pre><code class="language-' + lang + '" data-code="' + encoded + '">' + (code?.innerHTML || text) + '</code></pre>',
-    ].join('')
-    pre.parentNode?.replaceChild(wrapper, pre)
-  })
+  setTimeout(() => { button.textContent = 'Copy' }, 2000)
 }
 
 onMounted(() => {
-  loadTwikoo()
-  setTimeout(() => {
-    setupScrollSpy()
-    enhanceContent()
-  }, 100)
-})
+  const el = body.value
+  if (!el) return
+  observer = new IntersectionObserver(entries => {
+    const visible = entries.find(entry => entry.isIntersecting)
+    if (visible) activeId.value = visible.target.id
+  }, { root: el.closest('.fullscreen-content'), rootMargin: '0px 0px -60% 0px' })
 
-onUnmounted(() => {
-  observer?.disconnect()
-})
-
-// ── Copy button handler (event delegation) ──
-function handleCopyClick(e: MouseEvent) {
-  const btn = (e.target as HTMLElement).closest('.copy-btn')
-  if (!btn) return
-
-  const wrapper = btn.closest('.code-block-wrapper')
-  const codeEl = wrapper?.querySelector('code')
-  if (!codeEl) return
-
-  // Prefer data-code (base64 of original) to avoid any encoding round-trip loss
-  let textToCopy: string
-  const raw = codeEl.getAttribute('data-code')
-  if (raw) {
-    try {
-      textToCopy = decodeURIComponent(escape(atob(raw)))
-    } catch {
-      textToCopy = codeEl.textContent || ''
-    }
-  } else {
-    textToCopy = codeEl.textContent || ''
-  }
-
-  navigator.clipboard.writeText(textToCopy).then(() => {
-    btn.textContent = '已复制'
-    setTimeout(() => {
-      btn.textContent = '复制'
-    }, 2000)
-  }).catch(() => {
-    const textarea = document.createElement('textarea')
-    textarea.value = textToCopy
-    textarea.style.position = 'fixed'
-    textarea.style.opacity = '0'
-    document.body.appendChild(textarea)
-    textarea.select()
-    document.execCommand('copy')
-    document.body.removeChild(textarea)
-    btn.textContent = '已复制'
-    setTimeout(() => {
-      btn.textContent = '复制'
-    }, 2000)
+  // Derive the TOC from actual headings, including mixed Markdown and TipTap HTML.
+  el.querySelectorAll('h1, h2').forEach((heading, index) => {
+    const text = heading.textContent?.trim()
+    if (!text) return
+    heading.id = 'article-heading-' + index
+    tocItems.value.push({ id: heading.id, text, level: heading.tagName === 'H1' ? 1 : 2 })
+    observer?.observe(heading)
   })
-}
+
+  el.querySelectorAll('img').forEach(img => {
+    function showFallback() {
+      const link = document.createElement('a')
+      if (!/^https?:/i.test(img.src)) {
+        img.replaceWith(document.createTextNode(img.alt || 'Image unavailable'))
+        return
+      }
+      link.href = img.src
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = 'Image unavailable · ' + (img.alt || 'View original') + ' ↗'
+      img.replaceWith(link)
+    }
+    img.loading = 'lazy'
+    if (img.complete && !img.naturalWidth) showFallback()
+    else img.addEventListener('error', showFallback, { once: true })
+    img.alt = img.alt.replace(/\|\d+$/, '')
+  })
+  el.querySelectorAll('pre').forEach(pre => {
+    const code = pre.querySelector('code') || pre
+    const wrapper = document.createElement('div')
+    wrapper.className = 'code-block-wrapper'
+    const header = document.createElement('div')
+    header.className = 'code-block-header'
+    const language = document.createElement('span')
+    language.className = 'code-lang-label'
+    language.textContent = code.className.match(/language-(\S+)/)?.[1] || 'code'
+    const button = document.createElement('button')
+    button.className = 'copy-btn'
+    button.textContent = 'Copy'
+    button.onclick = () => copyCode(button, code.textContent || '')
+    header.append(language, button)
+    pre.replaceWith(wrapper)
+    wrapper.append(header, pre)
+  })
+})
+
+onUnmounted(() => observer?.disconnect())
 </script>
 
 <template>
   <div class="post-page">
     <!-- Main content -->
-    <div class="post-content" @click="handleCopyClick">
+    <div class="post-content">
       <!-- Header -->
       <div class="post-header">
         <h1 class="post-title">{{ post.title }}</h1>
-        <p class="post-subtitle">{{ post.subtitle }}</p>
+        <p v-if="post.subtitle" class="post-subtitle">{{ post.subtitle }}</p>
         <p class="post-date">{{ post.date }}</p>
       </div>
 
       <!-- Summary -->
-      <div class="post-summary">
-        <span class="summary-label">摘要：</span>{{ post.summary }}
+      <div v-if="post.summary" class="post-summary">
+        <span class="summary-label">Summary · </span>{{ post.summary }}
       </div>
 
       <hr class="divider" />
 
       <!-- Markdown body -->
-      <div class="markdown-body" v-html="html" />
+      <div ref="body" class="markdown-body" v-html="html" />
 
       <hr class="divider" />
 
@@ -329,7 +121,7 @@ function handleCopyClick(e: MouseEvent) {
 
     <!-- TOC floating sidebar (right side) -->
     <nav v-if="tocItems.length > 0" class="toc-sidebar">
-      <div class="toc-title">目录</div>
+      <div class="toc-title">Contents</div>
       <ul class="toc-list">
         <li
           v-for="item in tocItems"
@@ -340,6 +132,7 @@ function handleCopyClick(e: MouseEvent) {
             'toc-h2': item.level === 2,
             active: activeId === item.id,
           }"
+          role="button" tabindex="0" @keydown.enter="scrollToHeading(item.id)"
           @click="scrollToHeading(item.id)"
         >
           {{ item.text }}
@@ -351,7 +144,7 @@ function handleCopyClick(e: MouseEvent) {
 
 <style scoped>
 .post-page {
-  height: 100%;
+  min-height: 100%;
   padding: 2rem;
   display: flex;
   gap: 2rem;
@@ -361,19 +154,22 @@ function handleCopyClick(e: MouseEvent) {
 
 .markdown-body {
   cursor: auto;
+  overflow-wrap: anywhere;
+  font-size: max(16px, 1em);
+  line-height: 1.8;
 }
 
 /* ── TOC floating sidebar (right side) ── */
 .toc-sidebar {
-  position: fixed;
-  right: 2rem;
-  top: 50%;
-  transform: translateY(-50%);
+  position: sticky;
+  align-self: flex-start;
+  top: 2rem;
+  flex-shrink: 0;
   width: 220px;
   max-height: calc(100vh - 14rem);
   overflow-y: auto;
   padding: 0.8rem 1rem;
-  background: rgba(46, 52, 64, 0.85);
+  background: var(--bg-input);
   backdrop-filter: blur(6px);
   border: 1px solid var(--dark-gray);
   border-left: 3px solid var(--green);
@@ -456,7 +252,7 @@ function handleCopyClick(e: MouseEvent) {
 }
 
 .post-summary {
-  background: rgba(163, 190, 140, 0.08);
+  background: rgba(113, 243, 217, 0.08);
   border-left: 3px solid var(--green);
   padding: 0.6em 0.8em;
   margin-bottom: 1rem;

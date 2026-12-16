@@ -4,10 +4,13 @@ import type { Post } from '../types'
 /** Reactive list of posts (without full content) loaded from API */
 export const posts = ref<Post[]>([])
 
+export const postsError = ref(false)
+
 export async function loadPosts(): Promise<void> {
   try {
     const res = await fetch('/api/posts')
-    if (!res.ok) return
+    if (!res.ok) throw new Error('Failed to load posts')
+    postsError.value = false
     const data: any[] = await res.json()
     posts.value = data
       .filter((item) => item.status === 'publish')
@@ -18,7 +21,7 @@ export async function loadPosts(): Promise<void> {
         summary: item.summary || '',
         date: item.date || '',
         content: '',
-        tags: item.tags || [],
+        tags: Array.isArray(item.tags) ? item.tags : [item.tags].filter(Boolean),
         cover: item.cover || '',
         status: (item.status === 'publish' ? 'publish' : 'draft') as 'publish' | 'draft',
         pinned: item.pinned === true || item.pinned === 'true',
@@ -29,14 +32,14 @@ export async function loadPosts(): Promise<void> {
         return b.date.localeCompare(a.date)
       })
   } catch {
-    // API unavailable — leave posts empty
+    postsError.value = true
   }
 }
 
 /** Fetch a single post with full content */
 export async function loadPost(slug: string): Promise<Post | null> {
   try {
-    const res = await fetch(`/api/posts/${slug}`)
+    const res = await fetch(`/api/posts/${encodeURIComponent(slug)}`)
     if (!res.ok) return null
     const item = await res.json()
     return {
