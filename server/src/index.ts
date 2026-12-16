@@ -14,6 +14,7 @@ import imagesRoutes from './routes/images.js'
 import githubRoutes from './routes/github.js'
 import projectsRoutes from './routes/projects.js'
 
+import insights from './routes/insights.js'
 import { discovery } from './routes/discovery.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -43,6 +44,7 @@ app.use('/api/config', configRoutes)
 app.use('/api/images', imagesRoutes)
 app.use('/api/github', githubRoutes)
 app.use('/api/projects', projectsRoutes)
+app.use('/api/insights', insights)
 // Health check
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' })

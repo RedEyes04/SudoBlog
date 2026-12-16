@@ -42,3 +42,5 @@ npm-debug.log*
 # Misc
 *.tgz
 .eslintcache
+
+data/analytics.json*
