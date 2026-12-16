@@ -9,7 +9,11 @@ export async function loadFriends(): Promise<void> {
     const res = await fetch('/api/friends')
     if (!res.ok) return
     const data: any[] = await res.json()
-    friends.value = data.map((item) => ({
+    friends.value = data.filter(item => {
+      try {
+        return ['https:', 'http:'].includes(new URL(item.url).protocol)
+      } catch { return false }
+    }).map((item) => ({
       id: item.id,
       name: item.name,
       avatar: item.avatar || '',

@@ -24,6 +24,7 @@ const extra = [
   ['passport','Travel stamps'],
   ['achievements','Your badges'],
   ['random','Surprise article'],
+  ['guestbook','Leave a comment'],
   ['history','Session history'],
   ['neofetch','System info'],
   ['vim 1', 'Read the first post'],

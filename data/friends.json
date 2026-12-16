@@ -1,22 +1,38 @@
 [
   {
-    "id": "redeyes",
-    "name": "REDEYESの终端",
-    "url": "https://www.redeyes.top/",
-    "avatar": "https://bucket.redeyes.top/avater.webp",
-    "description": "努力学网络的计科人",
-    "thumbnail": "https://bucket.redeyes.top/2024/10/20/82681b.webp",
-    "status": "approved",
-    "createdAt": "2026-07-24T09:01:03.547Z"
+    "id": "vue",
+    "name": "Vue.js",
+    "url": "https://vuejs.org/",
+    "description": "Build your first interactive interface.",
+    "avatar": "/stations/vue.svg",
+    "thumbnail": "",
+    "status": "approved"
   },
   {
-    "id": "redeyes111",
-    "name": "REDEYESの终端111",
-    "url": "https://www.redey1es.top/",
-    "avatar": "https://bucket.redeye1s.top/avater.webp",
-    "description": "努力学网络的计科人",
-    "thumbnail": "https://bucket.redeyes.top/2024/10/20/82681b.webp",
-    "status": "approved",
-    "createdAt": "2026-07-29T01:53:51.960Z"
+    "id": "vite",
+    "name": "Vite",
+    "url": "https://vite.dev/",
+    "description": "A fast dev server and build tools for the web.",
+    "avatar": "/stations/vite.svg",
+    "thumbnail": "",
+    "status": "approved"
+  },
+  {
+    "id": "mdn",
+    "name": "MDN Web Docs",
+    "url": "https://developer.mozilla.org/en-US/",
+    "description": "Look up a web API or try a CSS example.",
+    "avatar": "/stations/mdn.svg",
+    "thumbnail": "",
+    "status": "approved"
+  },
+  {
+    "id": "github",
+    "name": "GitHub",
+    "url": "https://github.com/",
+    "description": "Explore open source projects and their code.",
+    "avatar": "/stations/github.svg",
+    "thumbnail": "",
+    "status": "approved"
   }
 ]

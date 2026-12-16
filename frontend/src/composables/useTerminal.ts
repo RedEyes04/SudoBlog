@@ -11,8 +11,9 @@ const pages = {
   'about.md': 'about',
   'friends.md': 'friends',
   'projects.md': 'projects',
+  'guestbook.md': 'guestbook',
 } as const
-const commands = ['weather','music','cat','neofetch','history','random','achievements','passport','banner', 'cd', 'clear', 'date', 'echo', 'help', 'ls', 'project', 'search', 'vim', 'whoami']
+const commands = ['weather','music','cat','neofetch','history','random','guestbook','achievements','passport','banner', 'cd', 'clear', 'date', 'echo', 'help', 'ls', 'project', 'search', 'vim', 'whoami']
 
 export function useTerminal() {
   const history = ref<HistoryEntry[]>([])
@@ -199,6 +200,7 @@ export function useTerminal() {
         else output(cmd,'No published posts yet.')
         break
       }
+      case 'guestbook': navigate('guestbook','#/guestbook'); break
       case 'cd': {
         const path = arg.replace(/\/$/, '')
         if (arg === '/' || path === '~') home()

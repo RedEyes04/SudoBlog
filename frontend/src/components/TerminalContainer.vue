@@ -25,7 +25,7 @@ const {
 const terminal = ref<HTMLElement>()
 const input = ref<InstanceType<typeof TerminalInput>>()
 const fullscreen = computed(() => mode.value !== 'home' && mode.value !== 'posts-list')
-const illustrated = computed(() => ['about'].includes(mode.value))
+const illustrated = computed(() => ['about','friends','guestbook'].includes(mode.value))
 const active = computed(() => mode.value === 'post-detail' ? 'posts-list' : mode.value)
 const landing = computed(() => mode.value === 'home' && history.value[0]?.type === 'banner')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -120,7 +120,7 @@ function moveSelection(direction: 'up' | 'down') {
         <main v-if="fullscreen" :key="currentPost?.slug || mode" class="fullscreen-content" :class="{ studio: illustrated }">
           <PostDetail v-if="currentPost" :post="currentPost" :twikoo-env-id="siteConfig.twikooEnvId" />
           <AboutView v-else-if="mode === 'about'" :about="aboutData" :paused="paused" :twikoo-env-id="siteConfig.twikooEnvId" />
-          <FriendsList v-else-if="mode === 'friends'" :friends="friends" :twikoo-env-id="siteConfig.twikooEnvId" />
+          <FriendsList v-else-if="mode === 'friends' || mode === 'guestbook'" :guestbook="mode === 'guestbook'" :friends="friends" :twikoo-env-id="siteConfig.twikooEnvId" />
           <div v-else-if="mode === 'lost'" class="lost">
             <button @click="panel='cat'" aria-label="Lost cat">4<PixelCat/>4</button>
             <h2>Lost on the rooftops</h2><p>This path leads nowhere.</p>

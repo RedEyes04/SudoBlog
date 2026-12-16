@@ -1,17 +1,38 @@
 <script setup lang="ts">
 import { useComments } from '../../composables/useComments'
-import { ref, reactive } from 'vue'
+import { panel, stamps, collected, visit } from '../../composables/world'
+import FriendRail from '../FriendRail.vue'
+import { computed, ref, reactive } from 'vue'
 import { siteConfig } from '../../data/config'
 import type { Friend } from '../../types'
 
 const props = defineProps<{
   friends: Friend[]
+  guestbook?:boolean
   twikooEnvId?: string
 }>()
 
 // ── Application form ──
 const broken = ref(new Set<string>())
 const siteUrl = window.location.origin
+const stop = ref(0)
+const station = ref<HTMLElement>()
+function selectStop(index: number) {
+  stop.value = index
+  const el = station.value
+  if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' })
+}
+const current = computed(() => props.friends[stop.value] || props.friends[0])
+function hostname(url: string) {
+  try {
+    const parsed = new URL(url)
+    return ['http:', 'https:'].includes(parsed.protocol) ? parsed.hostname : ''
+  } catch { return '' }
+}
+function shuffle() {
+  const count = props.friends.length
+  selectStop((stop.value + 1 + Math.floor(Math.random() * (count - 1))) % count)
+}
 const showForm = ref(false)
 const applying = ref(false)
 const submitted = ref(false)
@@ -26,7 +47,8 @@ const applyForm = reactive({
 })
 
 async function handleApply() {
-  if (!applyForm.name || !applyForm.url) {
+  if (applying.value || submitted.value) return
+  if (!applyForm.name.trim() || !hostname(applyForm.url)) {
     submitError.value = 'Enter the site name and URL.'
     return
   }
@@ -62,340 +84,161 @@ useComments(props.twikooEnvId, '#tcomment-friends', '/friends')
 </script>
 
 <template>
-  <div class="friends-page">
-    <div class="friends-content">
-      <div class="header">
-        Friends
-      </div>
-      <div class="grid">
-        <a
-          v-for="friend in friends"
-          :key="friend.id"
-          :href="friend.url"
-          target="_blank"
-          rel="noopener"
-          class="friend-card"
-        >
-          <img v-if="friend.thumbnail && !broken.has(friend.thumbnail)" :src="friend.thumbnail" alt="" class="thumbnail" @error="broken.add(friend.thumbnail)" />
-          <div class="card-body">
-            <div class="card-header">
-              <img v-if="friend.avatar && !broken.has(friend.avatar)" :src="friend.avatar" alt="" class="card-avatar" @error="broken.add(friend.avatar)" />
-              <span v-else class="card-avatar initials" aria-hidden="true">{{ friend.name.slice(0, 1).toUpperCase() }}</span>
-              <h3 class="card-name">{{ friend.name }}</h3>
-            </div>
-            <p class="card-desc">{{ friend.description }}</p>
-          </div>
-          <span class="visit-hint">Visit &rarr;</span>
-        </a>
-      </div>
+  <article class="friends">
+    <header v-if="guestbook">
+      <h1>Guestbook<span>_</span></h1>
+      <a href="#/friends">All stops ↗</a>
+    </header>
+    <template v-else>
+    <header>
+      <h1>Friends<span>_</span></h1>
+      <button class="apply-btn" :aria-expanded="showForm" @click="showForm = !showForm">
+        {{ showForm ? '× Close' : '+ Request a link' }}
+      </button>
+    </header>
 
-      <!-- Site details -->
-      <div class="my-link-section">
-        <div class="my-link-title">Link to this site</div>
-        <div class="my-link-code">
-          <p><span class="label">Name</span>     {{ siteConfig.title }}</p>
-          <p><span class="label">Link</span>     {{ siteUrl }}</p>
-          <p v-if="siteConfig.avatar"><span class="label">Avatar</span>   {{ siteConfig.avatar }}</p>
-          <p v-if="siteConfig.bio"><span class="label">Desc</span>     {{ siteConfig.bio.split('\n')[0] }}</p>
-        </div>
-      </div>
-
-      <!-- Link request -->
-      <div class="apply-section">
-        <button type="button" :aria-expanded="showForm" class="apply-toggle" @click="showForm = !showForm">
-          <span class="apply-title">Request a link <span class="owo">{{ showForm ? '▼' : '▶' }}</span></span>
-        </button>
-        <form v-if="showForm" class="apply-form" @submit.prevent="handleApply">
+    <div v-if="showForm" class="exchange">
+      <section>
+        <h2>Link to this site</h2>
+        <dl>
+          <dt>Name</dt><dd>{{ siteConfig.title }}</dd>
+          <dt>URL</dt><dd>{{ siteUrl }}</dd>
+          <template v-if="siteConfig.avatar"><dt>Avatar</dt><dd>{{ siteConfig.avatar }}</dd></template>
+          <template v-if="siteConfig.bio"><dt>Description</dt><dd>{{ siteConfig.bio.split('\n')[0] }}</dd></template>
+        </dl>
+      </section>
+      <section>
+        <h2>Request a link</h2>
+        <p v-if="submitted" role="status">Thanks! Your site is waiting for review.</p>
+        <form v-else class="apply-form" @submit.prevent="handleApply">
           <div class="form-row">
-            <label class="form-label">Site name <span class="required">*</span></label>
-            <input v-model="applyForm.name" type="text" class="form-input" placeholder="Your site name" required />
+            <label for="friend-name">Site name <span class="required">*</span></label>
+          <input id="friend-name" v-model="applyForm.name" type="text" class="form-input" placeholder="Your site name" required />
           </div>
           <div class="form-row">
-            <label class="form-label">Site URL <span class="required">*</span></label>
-            <input v-model="applyForm.url" type="url" class="form-input" placeholder="https://..." required />
+            <label for="friend-url">Site URL <span class="required">*</span></label>
+          <input id="friend-url" v-model="applyForm.url" type="url" class="form-input" placeholder="https://..." required />
           </div>
           <div class="form-row">
-            <label class="form-label">Avatar URL</label>
-            <input v-model="applyForm.avatar" type="url" class="form-input" placeholder="https://...avatar.png" />
+            <label for="friend-avatar">Avatar URL</label>
+          <input id="friend-avatar" v-model="applyForm.avatar" type="url" class="form-input" placeholder="https://...avatar.png" />
           </div>
           <div class="form-row">
-            <label class="form-label">Description</label>
-            <input v-model="applyForm.description" type="text" class="form-input" placeholder="A short description of your site" />
+            <label for="friend-description">Description</label>
+          <input id="friend-description" v-model="applyForm.description" type="text" class="form-input" placeholder="A short description of your site" />
           </div>
           <div class="form-row">
-            <label class="form-label">Thumbnail URL</label>
-            <input v-model="applyForm.thumbnail" type="url" class="form-input" placeholder="https://...thumbnail.png" />
+            <label for="friend-thumbnail">Thumbnail URL</label>
+          <input id="friend-thumbnail" v-model="applyForm.thumbnail" type="url" class="form-input" placeholder="https://...thumbnail.png" />
           </div>
           <button type="submit" class="apply-btn" :disabled="applying || submitted">
             {{ applying ? 'Sending…' : submitted ? 'Sent ✓' : 'Submit request' }}
           </button>
-          <p v-if="submitError" class="apply-error">{{ submitError }}</p>
+          <p v-if="submitError" role="alert" class="apply-error">{{ submitError }}</p>
         </form>
-      </div>
-
-      <hr class="divider" />
-
-      <!-- Comments -->
-      <div id="tcomment-friends" class="comment-section" />
+      </section>
     </div>
-  </div>
+
+    <section ref="station" class="station">
+      <FriendRail :stop="stop" />
+      <div v-if="current" class="ticket" aria-live="polite">
+        <div class="number">STOP<strong>{{ String(stop + 1).padStart(2,'0') }}</strong></div>
+        <img v-if="current.thumbnail && !broken.has(current.thumbnail)" :src="current.thumbnail" alt="" @error="broken.add(current.thumbnail)" />
+        <div :key="current.id" class="details">
+          <h2>{{ current.name }}</h2>
+          <p>{{ current.description || hostname(current.url) }}</p>
+        </div>
+        <a v-if="hostname(current.url)" :href="current.url" @click="visit(current.id)" @auxclick.middle="visit(current.id)" target="_blank" rel="noopener noreferrer">Visit ↗</a>
+      </div>
+      <p v-else class="ticket">No stops yet. Request the first link!</p>
+    </section>
+
+    <section v-if="friends.length">
+      <div class="heading">
+        <h2>All stops <span>({{ friends.length }})</span></h2>
+        <button @click="panel='passport'">Passport {{collected}}/{{friends.length}}</button>
+        <button v-if="friends.length > 1" @click="shuffle">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M1 4h3l3 3m4 4 3 3h3m-4-3 3 3-3 3M1 14h3L14 4h3m-4-3 3 3-3 3"/>
+          </svg> Random stop
+        </button>
+      </div>
+      <div class="grid">
+        <button v-for="(friend,i) in friends" :key="friend.id" class="stop" :aria-pressed="i === stop" @click="selectStop(i)">
+          <img v-if="friend.avatar && !broken.has(friend.avatar)" :src="friend.avatar" loading="lazy" alt="" @error="broken.add(friend.avatar)" />
+          <span v-else class="initial">{{ friend.name.slice(0,1) }}</span>
+          <span class="title">{{ friend.name }}<small>{{ hostname(friend.url) }}</small></span>
+          <span v-if="stamps['/'+friend.id]" style="color:#ffadbf">✓</span><span class="dot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+    </template>
+    <section v-if="twikooEnvId">
+      <div v-if="!guestbook" class="heading"><h2><a href="#/guestbook">Guestbook ↗</a></h2></div>
+      <p v-else>Leave a note for the next traveler.</p>
+      <div id="tcomment-friends" />
+    </section>
+    <p v-else-if="guestbook">Comments are currently disabled.</p>
+  </article>
 </template>
 
 <style scoped>
-.friends-page {
-  height: 100%;
-  padding: clamp(1rem, 5vw, 2rem);
-}
-
-.friends-content {
-  max-width: 960px;
+.friends {
+  width: min(90%, 960px);
   margin: 0 auto;
-  padding-bottom: 1rem;
-}
-
-.header {
-  color: var(--green);
-  font-weight: bold;
-  margin-bottom: 1.5rem;
-  font-size: 1.2em;
-  text-align: center;
-}
-
-.header-icon {
-  margin-right: 0.4em;
-}
-
-.count {
-  color: var(--gray);
-  font-weight: normal;
-  font-size: 0.9em;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(285px, 100%), 1fr));
-  gap: 1rem;
-}
-
-.friend-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  border: 1px solid var(--dark-gray);
-  border-radius: 6px;
-  overflow: hidden;
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 0.2s, background 0.2s, transform .25s;
-  background: rgba(0, 0, 0, 0.1);
-}
-
-.friend-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--green);
-  background: rgba(113, 243, 217, 0.06);
-}
-
-.thumbnail {
-  width: 100%;
-  height: 120px;
-  object-fit: cover;
-}
-
-.card-body {
-  padding: 0.8em 1em;
-  flex: 1;
+  padding: 2.2rem 0 5rem;
   overflow-wrap: anywhere;
 }
-
-.card-header {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  margin-bottom: 0.5em;
+header, .heading, .ticket, button { display:flex; align-items:center; gap: 1rem; }
+header { justify-content:space-between; margin-bottom:1.25rem; }
+h1 { font-size:clamp(28px,4vw,44px); letter-spacing:-.045em; }
+h1 span, .heading button, .number, a { color:var(--green); }
+h2 { font-size:1.06em; }
+h2 span, p, small, label { color:var(--gray); }
+button, a { font:inherit; font-size:max(.85em,13px); cursor:pointer; background:none; border:0; color:inherit; min-height:40px; }
+.apply-btn, a {
+  background:var(--green); color:#0b1930; padding:.65em 1.2em;
+  border-radius:6px; font-weight:bold; text-decoration:none; white-space:nowrap;
 }
-
-.card-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.initials {
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, var(--green), var(--blue));
-  color: var(--bg);
-  font-weight: bold;
-}
-.card-name {
-  color: var(--yellow);
-  font-size: 1em;
-  font-weight: 600;
-}
-
-.card-desc {
-  color: var(--gray);
-  font-size: 0.9em;
-  line-height: 1.5;
-}
-
-.visit-hint {
-  display: block;
-  text-align: right;
-  padding: 0 1em 0.8em;
-  color: var(--blue);
-  font-size: 0.85em;
-}
-
-.friend-card:hover .visit-hint {
-  color: var(--green);
-}
-
-/* ── Site details ── */
-.my-link-section {
-  max-width: 480px;
-  margin: 2.5em auto 1em;
-}
-
-.my-link-title {
-  color: var(--green);
-  font-weight: bold;
-  font-size: 1em;
-  margin-bottom: 0.6rem;
-  text-align: center;
-}
-
-.owo {
-  color: var(--yellow);
-  font-weight: normal;
-}
-
-.my-link-code {
-  overflow-wrap: anywhere;
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--dark-gray);
-  border-radius: 4px;
-  padding: 0.8em 1em;
-  font-family: var(--font);
-  font-size: 0.82em;
-  color: var(--fg);
-  line-height: 1.9;
-}
-
-.my-link-code p {
-  margin: 0;
-}
-
-.label {
-  color: var(--green);
-}
-
-/* ── Divider ── */
-.divider {
-  border: none;
-  border-top: 1px solid var(--dark-gray);
-  margin: 1.5em 0;
-}
-
-/* ── Application form ── */
-.apply-section {
-  max-width: 480px;
-  margin: 0 auto;
-}
-
-.apply-toggle {
-  width: 100%;
-  font: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  padding: 0.5em 0;
-  text-align: center;
-  user-select: none;
-}
-
-.apply-title {
-  color: var(--green);
-  font-weight: bold;
-  font-size: 0.95em;
-}
-
-.apply-form {
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--dark-gray);
-  border-radius: 4px;
-  padding: 1em 1.2em;
-  margin-top: 0.6em;
-}
-
-.form-row {
-  margin-bottom: 0.8em;
-}
-
-.form-label {
-  display: block;
-  color: var(--gray);
-  font-size: 0.8em;
-  margin-bottom: 0.3em;
-}
-
-.required {
-  color: var(--red);
-}
-
-.form-input {
-  width: 100%;
-  padding: 0.5em 0.7em;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--dark-gray);
-  border-radius: 3px;
-  color: var(--fg);
-  font-family: var(--font);
-  font-size: 0.85em;
-  outline: none;
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-}
-
-.form-input:focus {
-  border-color: var(--green);
-}
-
-.apply-btn {
-  display: block;
-  width: 100%;
-  padding: 0.6em;
-  background: var(--green);
-  color: var(--bg);
-  border: none;
-  border-radius: 3px;
-  font-family: var(--font);
-  font-size: 0.9em;
-  font-weight: bold;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-
-.apply-btn:hover:not(:disabled) {
-  opacity: 0.85;
-}
-
-.apply-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.apply-error {
-  color: var(--red);
-  font-size: 0.8em;
-  margin-top: 0.5em;
-  text-align: center;
-}
-
-/* ── Comments ── */
-.comment-section {
-  width: 100%;
+.apply-btn:hover,a:hover { background:#acfbe9; }
+.station, .exchange, .stop { border:1px solid var(--dark-gray); border-radius:10px; background:#10152c; }
+.station { overflow:hidden; scroll-margin-top:48px; }
+.ticket { padding:1.15rem 1.6rem; gap:1.5rem; }
+.ticket img { width:90px; height:58px; object-fit:cover; border-radius:5px; }
+.number { font-size:12px; letter-spacing:.17em; text-align:center; padding-right:1.6rem; border-right:1px dashed #62678c; }
+strong { display:block; font-size:26px; line-height:1.2; letter-spacing:0; }
+.details { flex:1; min-width:0; animation: enter .4s ease-out; }
+p { font-size:max(.86em,13px); margin-top:.25rem; }
+.heading { flex-wrap:wrap; margin:1.7rem 0 1rem; }
+.heading::after { content:''; flex:1; height:1px; background:var(--dark-gray); }
+.heading button { order:1; gap:.5em; }
+.heading button:hover { color:white; }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.stop { padding:1rem 1.2rem; color:var(--fg); text-align:left; transition:transform .2s, border-color .2s; }
+.stop:hover { transform:translateY(-2px); border-color:var(--blue); }
+.stop[aria-pressed=true] { background:#10212f; border-color:#58c7bd; }
+.stop img,.initial { width:44px; height:44px; border-radius:7px; object-fit:cover; flex:none; }
+.initial { display:grid; place-items:center; background:#3b3261; color:#ded2ff; font-size:1.4em; }
+.title { font-weight:bold; font-size:1.15em; }
+small { display:block; font-size:12px; font-weight:normal; margin-top:.18rem; }
+.dot { width:10px; height:10px; border-radius:50%; border:2px solid #60688a; margin-left:auto; flex:none; }
+[aria-pressed=true] .dot { background:var(--green); border-color:var(--green); box-shadow:0 0 10px #71f3d97a; }
+.exchange { display:grid; grid-template-columns:2fr 3fr; gap:2rem; padding:1.4rem; margin-bottom:1.5rem; animation:enter .32s ease-out; }
+@keyframes enter { from { opacity:0; transform:translateY(-5px); } }
+dl, label, input { font:inherit; font-size:14px; }
+dt { color:var(--green); margin-top:1rem; }
+.form-row { margin:.7rem 0; }
+input { display:block; margin-top:4px; width:100%; background:var(--bg); border:1px solid var(--dark-gray); border-radius:5px; color:inherit; padding:.6rem; }
+.required, .apply-error { color:var(--red); }
+@media(max-width:680px) {
+  .grid,.exchange { grid-template-columns:1fr; }
+  .ticket { padding:1rem; gap:1rem; flex-wrap:wrap; }
+  .ticket img { display:none; }
+  .number { padding-right:.75rem; }
+  .ticket a,.apply-btn { padding:.7em; }
+  .ticket .details { flex-basis:40%; }
+  .stop { padding:.7rem 1rem; }
+  .heading { margin:1rem 0 .6rem; gap:.65rem; }
+  input { font-size:16px; }
 }
 </style>

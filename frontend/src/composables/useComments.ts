@@ -6,6 +6,7 @@ declare global {
   }
 }
 
+import { award } from './world'
 let loading: Promise<void> | undefined
 
 function loadTwikoo() {
@@ -28,12 +29,27 @@ function loadTwikoo() {
 
 export function useComments(envId: string | undefined, el: string, path: string) {
   let active = true
-  onUnmounted(() => { active = false })
+  let pending: HTMLTextAreaElement | undefined
+  function submit(e: Event) {
+    const target = e.target as HTMLElement
+    if (e instanceof KeyboardEvent && (!(e.ctrlKey || e.metaKey) || e.key !== 'Enter')) return
+    if (e instanceof MouseEvent && !target.closest('button.el-button--primary')) return
+    const field = target.closest('.tk-submit')?.querySelector('textarea')
+    if (field?.value.trim()) pending = field
+  }
+  const events = new AbortController()
+  onUnmounted(() => { active = false; events.abort() })
   onMounted(async () => {
     if (!envId) return
     try {
       await loadTwikoo()
-      if (active) await window.twikoo?.init({ envId, el, path, lang: 'en' })
+      if (!active) return
+      for (const type of ['click','keyup']) document.querySelector(el)?.addEventListener(type,submit,{capture:true,signal:events.signal})
+      await window.twikoo?.init({ envId, el, path, lang: 'en', onCommentLoaded() {
+        // Twikoo clears its draft and reloads the thread after accepting a submission.
+        if (active && pending && !pending.value) award('voice')
+        pending = undefined
+      } })
     } catch (error) {
       console.warn('Comments unavailable', error)
     }
