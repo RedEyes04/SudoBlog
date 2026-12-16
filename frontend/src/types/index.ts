@@ -59,6 +59,15 @@ export interface AboutData {
   bioEn?: string
 }
 
+export interface GearItem {
+  category: 'electronics' | 'sports' | 'dev' | 'other'
+  link: string
+  name: string
+  specs: string
+  notes: string
+  image: string
+}
+
 export type TerminalMode = 'home' | 'posts-list' | 'post-detail' | 'about' | 'friends' | 'projects' | 'lost' | 'guestbook'
 
 export interface HistoryEntry {

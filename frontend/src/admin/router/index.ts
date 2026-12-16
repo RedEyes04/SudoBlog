@@ -60,6 +60,10 @@ export function createAdminRouter(basePath: string) {
             component: () => import('../views/ThemeSettings.vue'),
           },
           {
+            path: 'gear',
+            component: () => import('../views/Gear.vue'),
+          },
+          {
             path: 'projects',
             name: 'ProjectsManage',
             component: () => import('../views/ProjectsManage.vue'),

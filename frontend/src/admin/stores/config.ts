@@ -1,3 +1,4 @@
+import type { GearItem } from '../../types'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '../api'
@@ -31,6 +32,7 @@ export interface AdminSettings {
 }
 
 export interface ConfigData {
+  gear?: GearItem[]
   site: SiteSettings
   asciiBanner: string
   admin?: AdminSettings
@@ -67,7 +69,7 @@ export const useConfigStore = defineStore('config', () => {
   async function updateConfig(updates: Partial<Omit<ConfigData, 'site'>> & { site?: Partial<SiteSettings> }) {
     const { data } = await api.put('/config', updates)
     config.value = data
-    if (updates.asciiBanner !== undefined) {
+    if (updates.asciiBanner !== undefined || updates.gear !== undefined) {
       try { localStorage.setItem('sudo-banner-updated', String(Date.now())) } catch { /* Refresh on focus */ }
     }
     return data

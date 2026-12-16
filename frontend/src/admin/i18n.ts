@@ -10,6 +10,19 @@ export function switchLanguage() {
 }
 
 const translations: Record<string,string> = {
+  "Gear": "装备管理",
+  "View gear": "查看装备页",
+  "Add gear": "添加装备",
+  "Category": "分类",
+  "Electronics": "电子设备",
+  "Sports": "运动装备",
+  "Dev setup": "开发环境",
+  "Other": "其他",
+  "Specifications": "规格与配色",
+  "Personal notes": "使用感受",
+  "Product link": "商品链接",
+  "Enter a name": "请输入装备名称",
+  "Invalid gear data": "请检查装备名称、分类和图片或商品链接",
   "All projects appear on the Projects page automatically. Pinning only changes their order and highlight.": "所有项目保存后都会自动展示在项目页。置顶仅用于优先排序和高亮。",
   "Pin to the top of Projects": "置顶到项目页顶部",
   "View projects": "查看前台项目页",
