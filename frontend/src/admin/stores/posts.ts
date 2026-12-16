@@ -14,7 +14,9 @@ export interface PostSummary {
   pinned?: boolean
 }
 
-export interface PostDetail extends PostSummary {
+export interface PostDetail {
+  id: string
+  title: string
   content: string
   meta: {
     date: string
@@ -58,10 +60,11 @@ export const usePostsStore = defineStore('posts', () => {
 
   async function createPost(postData: {
     title: string
-    content: string
+    content?: string
     tags?: string[]
     cover?: string
     status?: string
+    date?: string
     subtitle?: string
     summary?: string
   }) {
@@ -75,6 +78,7 @@ export const usePostsStore = defineStore('posts', () => {
     postData: {
       title?: string
       content?: string
+      pinned?: boolean
       tags?: string[]
       cover?: string
       status?: string

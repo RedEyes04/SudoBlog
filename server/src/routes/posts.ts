@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
 import multer from 'multer'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, type AuthRequest } from '../middleware/auth.js'
 import { slugify } from '../utils/slugify.js'
 
 const router = Router()
@@ -38,8 +38,16 @@ interface PostMeta {
   pinned?: boolean
 }
 
-/** GET /api/posts — List all posts (metadata only) */
-router.get('/', (_req, res) => {
+// Public reads only include published posts. Admin clients send a bearer token.
+router.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next()
+  res.vary('Authorization')
+  res.set('Cache-Control', 'no-store')
+  if (req.headers.authorization) return authMiddleware(req, res, next)
+  next()
+})
+
+router.get('/', (req: AuthRequest, res) => {
   try {
     const dir = postsDir()
     if (!fs.existsSync(dir)) {
@@ -64,6 +72,7 @@ router.get('/', (_req, res) => {
           pinned: data.pinned === true || data.pinned === 'true',
         }
       })
+      .filter(post => req.user || post.status === 'publish')
       .sort((a, b) => {
         // Pinned posts first
         if (a.pinned && !b.pinned) return -1
@@ -80,7 +89,7 @@ router.get('/', (_req, res) => {
 })
 
 /** GET /api/posts/:id — Get single post with full content */
-router.get('/:id', (req, res) => {
+router.get('/:id', (req: AuthRequest, res) => {
   try {
     const slug = safeSlug(req.params.id)
     const filePath = path.join(postsDir(), `${slug}.md`)
@@ -92,13 +101,18 @@ router.get('/:id', (req, res) => {
 
     const raw = fs.readFileSync(filePath, 'utf-8')
     const { data, content } = matter(raw)
+    if (!req.user && data.status !== 'publish') {
+      res.status(404).json({ error: 'Post not found' })
+      return
+    }
 
     res.json({
       id: slug,
       title: data.title || '',
-      content: content.trim(),
+      content,
       meta: {
         date: toDateStr(data.date),
+        pinned: data.pinned === true || data.pinned === 'true',
         subtitle: data.subtitle || '',
         summary: data.summary || '',
         tags: data.tags || [],
@@ -127,12 +141,13 @@ router.post('/', authMiddleware, (req, res) => {
     }
 
     const slug = slugify(title)
-    const date = new Date().toISOString().split('T')[0]
+    const date = toDateStr(req.body.date) || new Date().toISOString().split('T')[0]
 
     const meta: PostMeta = {
       title,
       date,
       status,
+      pinned: req.body.pinned === true,
       tags,
     }
     if (subtitle) meta.subtitle = subtitle
@@ -195,6 +210,7 @@ router.put('/:id', authMiddleware, (req, res) => {
     const existing = matter(raw)
 
     const meta: PostMeta = {
+      ...existing.data,
       title: title ?? existing.data.title ?? 'Untitled',
       date: date ?? toDateStr(existing.data.date),
       subtitle: subtitle ?? existing.data.subtitle ?? '',
@@ -257,57 +273,15 @@ router.post('/import', authMiddleware, importUpload.single('file'), (req, res) =
   try {
     const file = req.file
     if (!file) {
-      res.status(400).json({ error: '请选择要导入的 Markdown 文件' })
+      res.status(400).json({ error: 'Choose a Markdown file to import.' })
       return
     }
 
     const raw = file.buffer.toString('utf-8')
     const parsed = matter(raw)
 
-    // Normalize content: strip wrapping <p> tags, fix Obsidian image syntax
-    let content = parsed.content.trim()
-    if (/^<p>[\s\S]*<\/p>$/.test(content)) {
-      content = content.replace(/^<p>/, '').replace(/<\/p>$/, '')
-    }
-    // Strip Obsidian image width: ![alt|600](url) → ![alt](url)
-    content = content.replace(/!\[([^\]]*)\|\d+\]\(/g, '![$1](')
-
-    // Protect URLs from heading regex (URLs may contain # fragments)
-    const links: string[] = []
-    content = content.replace(/\[([^\]]*)\]\(([^)]+)\)/g, (m) => { links.push(m); return `\x00L${links.length - 1}\x00` })
-    const urlList: string[] = []
-    content = content.replace(/https?:\/\/\S+/g, (m) => { if (m.includes('#')) { urlList.push(m); return `\x00U${urlList.length - 1}\x00` } return m })
-
-    // Protect code blocks from heading regexes
-    const codeBlocks: string[] = []
-    content = content.replace(/```[\s\S]*?```/g, (m) => { codeBlocks.push(m); return `\x00C${codeBlocks.length - 1}\x00` })
-
-    // Fix mangled headings: # # → ##, # # # → ###
-    content = content.replace(/# # # /g, '### ')
-    content = content.replace(/# # /g, '## ')
-    // Merge split headings: lone # with # on next line (optional blank line between) → ##
-    content = content.replace(/^#\s*\n\s*# /gm, '## ')
-    // Restore newlines before markdown headings
-    content = content.replace(/([^\n])(#{1,3})([^\s#])/g, '$1\n$2 $3')
-    content = content.replace(/([^\n])(#{1,3})\s/g, '$1\n$2 ')
-    // Restore newlines before/after code fences
-    content = content.replace(/([^\n])\s*(```)/g, '$1\n$2')
-    content = content.replace(/(```)\s*([^\n`])/g, '$1\n$2')
-    // Clean stray "复制" labels
-    content = content.replace(/\n复制\n/g, '\n')
-    content = content.replace(/^复制\n/gm, '')
-    // Clean "code\n复制\n" platform UI labels
-    content = content.replace(/\n?code\n复制\n/g, '\n')
-    // Clean remaining stray lone # lines (after merges above)
-    content = content.replace(/^#\s*$/gm, '')
-    // Convert HTML entities
-    content = content.replace(/&nbsp;/g, ' ')
-
-    // Restore protected items
-    content = content.replace(/\x00C(\d+)\x00/g, (_, i) => codeBlocks[parseInt(i)])
-    content = content.replace(/\x00L(\d+)\x00/g, (_, i) => links[parseInt(i)])
-    content = content.replace(/\x00U(\d+)\x00/g, (_, i) => urlList[parseInt(i)])
-
+    // Keep Markdown, code, anchors and editor HTML intact on disk.
+    const content = parsed.content
     const bodyStatus = req.body.status as string | undefined
     const forceSlug = req.body.slug as string | undefined
 
@@ -316,14 +290,15 @@ router.post('/import', authMiddleware, importUpload.single('file'), (req, res) =
       || file.originalname.replace(/\.md$/i, '').replace(/[-_]/g, ' ')
       || 'Untitled'
 
-    const slug = forceSlug || slugify(title)
+    const slug = forceSlug ? safeSlug(forceSlug) : slugify(title)
     const date = toDateStr(parsed.data.date) || new Date().toISOString().split('T')[0]
     const status: 'publish' | 'draft' =
-      bodyStatus === 'publish' ? 'publish'
+      bodyStatus === 'draft' || bodyStatus === 'publish' ? bodyStatus
       : parsed.data.status === 'publish' ? 'publish'
       : 'draft'
 
     const meta: PostMeta = {
+      ...parsed.data,
       title,
       date,
       status,
@@ -337,8 +312,8 @@ router.post('/import', authMiddleware, importUpload.single('file'), (req, res) =
     const filePath = path.join(postsDir(), `${slug}.md`)
 
     // Check for slug conflict
-    if (fs.existsSync(filePath) && !forceSlug) {
-      res.status(409).json({ error: `slug "${slug}" 已存在，请修改文章标题或手动指定 slug` })
+    if (fs.existsSync(filePath)) {
+      res.status(409).json({ error: `The slug "${slug}" is already in use. Choose a different title or slug.` })
       return
     }
 
@@ -357,8 +332,12 @@ router.post('/import', authMiddleware, importUpload.single('file'), (req, res) =
       pinned: meta.pinned,
     })
   } catch (err) {
+    if (err instanceof Error && err.message === 'Invalid post identifier') {
+      res.status(400).json({ error: err.message })
+      return
+    }
     console.error('Error importing post:', err)
-    res.status(500).json({ error: '导入文章失败' })
+    res.status(500).json({ error: 'Unable to import the post.' })
   }
 })
 

@@ -17,41 +17,35 @@ interface PostUsage {
   status: string
 }
 
-/** Scan all posts and build a map: filename → list of posts that use it */
+/** Scan site data and posts and build a map: filename → list of posts that use it */
 function buildUsageMap(): Map<string, PostUsage[]> {
   const usage = new Map<string, PostUsage[]>()
 
-  if (!fs.existsSync(POSTS_DIR)) return usage
-
   const imgRe = /\/images\/([\w.-]+\.(?:jpg|jpeg|png|gif|webp|svg))/gi
-
-  const files = fs.readdirSync(POSTS_DIR).filter((f) => f.endsWith('.md'))
-  for (const file of files) {
-    const raw = fs.readFileSync(path.join(POSTS_DIR, file), 'utf-8')
-    const { data, content } = matter(raw)
-    const slug = file.replace(/\.md$/, '')
-    const title = data.title || slug
-    const status = data.status || 'draft'
-
-    const used = new Set<string>()
-
-    // Check content for image references
-    for (const m of content.matchAll(imgRe)) {
-      used.add(m[1].toLowerCase())
-    }
-
-    // Also check cover image
-    if (data.cover) {
-      const cm = data.cover.match(/\/images\/([\w.-]+\.(?:jpg|jpeg|png|gif|webp|svg))/i)
-      if (cm) used.add(cm[1].toLowerCase())
-    }
-
-    for (const filename of used) {
+  function record(source: string, owner: PostUsage) {
+    const filenames = new Set(Array.from(source.matchAll(imgRe), m => m[1].toLowerCase()))
+    for (const filename of filenames) {
       if (!usage.has(filename)) usage.set(filename, [])
-      usage.get(filename)!.push({ slug, title, status })
+      usage.get(filename)!.push(owner)
     }
   }
 
+  const dataDir = path.resolve(process.cwd(), '..', 'data')
+  for (const [slug, title] of Object.entries({ config: 'Site settings', friends: 'Friends', projects: 'Projects' })) {
+    const file = path.join(dataDir, slug + '.json')
+    if (fs.existsSync(file)) {
+      const data = JSON.parse(fs.readFileSync(file, 'utf-8'))
+      record(JSON.stringify(data), { slug, title, status: 'site' })
+    }
+  }
+  if (fs.existsSync(POSTS_DIR)) {
+    for (const file of fs.readdirSync(POSTS_DIR).filter(f => f.endsWith('.md'))) {
+      const raw = fs.readFileSync(path.join(POSTS_DIR, file), 'utf-8')
+      const { data } = matter(raw)
+      const slug = file.slice(0, -3)
+      record(raw, { slug, title: data.title || slug, status: data.status || 'draft' })
+    }
+  }
   return usage
 }
 
