@@ -6,11 +6,10 @@ import multer from 'multer'
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js'
 import { slugify } from '../utils/slugify.js'
 
-const router = Router()
+import { postsDir, remember } from './archive.js'
+export { postsDir }
 
-export function postsDir(): string {
-  return process.env.POSTS_DIR || path.resolve(process.cwd(), '..', 'posts')
-}
+const router = Router()
 
 /** Sanitize filename to prevent path traversal */
 function safeSlug(id: string): string {
@@ -226,6 +225,7 @@ router.put('/:id', authMiddleware, (req, res) => {
     const newContent = content !== undefined ? content.trim() : existing.content
     const fileContent = matter.stringify(newContent, meta)
 
+    if (raw !== fileContent) remember(slug,raw)
     fs.writeFileSync(filePath, fileContent, 'utf-8')
 
     res.json({

@@ -33,6 +33,7 @@ before(async () => {
     site: { title: 'Demo', avatar: '/images/avatar.jpg' }, smtp: { host: 'mail.local', pass: 'private' },
   }))
   const app = express()
+  app.use('/archive', (await import('./src/routes/archive.ts')).default)
   app.use(express.json())
   app.use('/insights', (await import('./src/routes/insights.ts')).default)
   const index = path.join(root,'index.html')
@@ -159,4 +160,45 @@ test('insights deduplicate daily visitors and reject hidden posts',async()=>{
   assert.equal(stats.days.at(-1).views,3)
   assert.deepEqual(stats.popular,[{slug:'publish',views:2}])
   assert.ok(!fs.readFileSync(path.join(data,'analytics.json'),'utf8').includes(visitor))
+})
+
+test('archive roundtrip retains credentials, validates all paths and saves revisions', async()=>{
+  fs.writeFileSync(path.join(data,'friends.json'),'[]')
+  for (const name of fs.readdirSync(images)) fs.writeFileSync(path.join(images,name),'image bytes')
+  assert.equal((await request('/archive')).status,401)
+  assert.equal((await request('/archive','POST',{})).status,401)
+  const backup = await (await request('/archive','GET',undefined,auth)).json()
+  assert.ok(backup.posts.length && backup.images.length)
+  assert.doesNotMatch(JSON.stringify(backup),/passwordHash|smtp|private/)
+  const old = fs.readFileSync(path.join(data,'credentials.json'),'utf8')
+  await request('/posts/publish','PUT',{content:'New copy'},auth)
+  assert.equal((await request('/archive/versions/publish')).status,401)
+  const versions = await (await request('/archive/versions/publish','GET',undefined,auth)).json()
+  assert.match(versions[0].content,/UniquePhrase/)
+  const invalid = {...backup,images:[...backup.images,{name:'../file.png',body:'eA=='}]}
+  assert.equal((await request('/archive','POST',invalid,auth)).status,400)
+  assert.match(fs.readFileSync(path.join(root,'posts/publish.md'),'utf8'),/New copy/)
+  const untrusted = {...backup,friends:[{id:'x',name:'Bad link',url:'javascript:void(0)'}]}
+  assert.equal((await request('/archive','POST',untrusted,auth)).status,400)
+  const originalConfig = fs.readFileSync(path.join(data,'config.json'),'utf8')
+  const write = fs.writeFileSync
+  let failOnce = true
+  const failure = mock.method(fs,'writeFileSync',(dest,...args)=>{
+    if (failOnce && dest === path.join(root,'posts/publish.md')) {
+      failOnce = false
+      throw Error('Simulated write failure')
+    }
+    return write(dest,...args)
+  })
+  try {
+    const changed = {...backup,site:{...backup.site,title:'Interrupted import'}}
+    assert.equal((await request('/archive','POST',changed,auth)).status,500)
+    assert.equal(fs.readFileSync(path.join(data,'config.json'),'utf8'),originalConfig)
+    assert.match(fs.readFileSync(path.join(root,'posts/publish.md'),'utf8'),/New copy/)
+  } finally { failure.mock.restore() }
+  fs.unlinkSync(path.join(images,backup.images[0].name))
+  assert.equal((await request('/archive','POST',backup,auth)).status,200)
+  assert.match(fs.readFileSync(path.join(root,'posts/publish.md'),'utf8'),/UniquePhrase/)
+  assert.equal(fs.readFileSync(path.join(images,backup.images[0].name),'utf8'),'image bytes')
+  assert.equal(fs.readFileSync(path.join(data,'credentials.json'),'utf8'),old)
 })

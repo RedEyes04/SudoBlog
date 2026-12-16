@@ -44,3 +44,4 @@ npm-debug.log*
 .eslintcache
 
 data/analytics.json*
+data/versions/

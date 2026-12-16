@@ -15,6 +15,7 @@ import githubRoutes from './routes/github.js'
 import projectsRoutes from './routes/projects.js'
 
 import insights from './routes/insights.js'
+import archive from './routes/archive.js'
 import { discovery } from './routes/discovery.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -25,6 +26,7 @@ const PORT = parseInt(process.env.PORT || '3456', 10)
 // Middleware
 app.use(cors())
 app.use(cookieParser())
+app.use('/api/archive', archive)
 app.use(express.json({ limit: '6mb' }))
 
 // Serve uploaded images
