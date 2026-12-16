@@ -18,6 +18,7 @@ const primary = [
   ['search', 'search', 'Find a post'],
 ]
 const extra = [
+  ['gear','My desk setup'],
   ['weather','Change the sky'],
   ['music','Cassette player'],
   ['cat','Pet, feed or sleep'],

@@ -9,6 +9,7 @@ const links = [
   { mode: 'home', label: 'Home', cmd: 'banner' },
   { mode: 'posts-list', label: 'Posts', cmd: 'cd posts' },
   { mode: 'projects', label: 'Projects', cmd: 'project' },
+  { mode: 'gear', label: 'Gear', cmd: 'gear' },
   { mode: 'friends', label: 'Friends', cmd: 'vim friends.md' },
   { mode: 'about', label: 'About', cmd: 'vim about.md' },
 ]
@@ -169,7 +170,7 @@ nav button:hover::after, button[aria-current]::after { transform: scaleX(1); }
 .close { display: grid; place-content: center; width: 36px; height: 44px; justify-self: end; }
 @media (max-width: 760px) {
   .brand { display: none; }
-  .bar { display: flex; padding: 0 8px 0 14px; font-size: clamp(11px, 3.2vw, 14px); }
+  .bar { display: flex; padding: 0 8px 0 14px; font-size: clamp(10px, 3vw, 14px); }
   nav { justify-content: space-between; flex: 1; gap: 0; }
   .handle svg { width: 22px; height: 25px; }
   .handle { height: 46px; }

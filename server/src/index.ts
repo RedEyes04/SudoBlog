@@ -60,7 +60,7 @@ app.use(express.static(frontendPath))
 app.get('*', (req, res) => {
   const admin = readSiteConfig().admin?.path || '/admin'
   const known = req.path === admin || req.path.startsWith(admin + '/') ||
-    ['/about','/friends','/guestbook','/projects','/posts'].includes(req.path)
+    ['/about','/friends','/guestbook','/gear','/projects','/posts'].includes(req.path)
   res.status(known ? 200 : 404).sendFile(path.join(frontendPath, 'index.html'))
 })
 

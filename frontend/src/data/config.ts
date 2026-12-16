@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { AboutData, SiteConfig, AdminConfig } from '../types'
+import type { GearItem, AboutData, SiteConfig, AdminConfig } from '../types'
 import { githubUsername } from './projects'
 
 /**
@@ -25,6 +25,7 @@ export const aboutData = ref<AboutData>({
   bio: '',
 })
 
+export const gear = ref<GearItem[]>([])
 export const asciiBanner = ref<string>('')
 
 export const adminConfig: AdminConfig = {
@@ -65,6 +66,7 @@ export async function loadConfig(): Promise<void> {
       bioEn: siteConfig.value.bioEn,
     }
 
+    gear.value = data.gear || []
     asciiBanner.value = data.asciiBanner || ''
 
     if (data.admin) {

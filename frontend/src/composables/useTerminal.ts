@@ -8,12 +8,13 @@ import { siteConfig, adminConfig } from '../data/config'
 import { loadProjects } from '../data/projects'
 
 const pages = {
+  'gear.md': 'gear',
   'about.md': 'about',
   'friends.md': 'friends',
   'projects.md': 'projects',
   'guestbook.md': 'guestbook',
 } as const
-const commands = ['weather','music','cat','neofetch','history','random','guestbook','achievements','passport','banner', 'cd', 'clear', 'date', 'echo', 'help', 'ls', 'project', 'search', 'vim', 'whoami']
+const commands = ['gear','weather','music','cat','neofetch','history','random','guestbook','achievements','passport','banner', 'cd', 'clear', 'date', 'echo', 'help', 'ls', 'project', 'search', 'vim', 'whoami']
 
 export function useTerminal() {
   const history = ref<HistoryEntry[]>([])
@@ -207,6 +208,7 @@ export function useTerminal() {
         if (arg === '/' || path === '~') home()
         else if (path === '..') back()
         else if (path === 'posts' || path === '/posts') void list()
+        else if (path === 'gear' || path === '/gear') navigate('gear','#/gear')
         else if (path === 'projects' || path === '/projects') navigate('projects', '#/projects')
         else output(cmd, arg ? 'No directory named ' + arg + '. Try ls.' : cwd.value)
         break
@@ -215,6 +217,7 @@ export function useTerminal() {
         if (mode.value === 'home') output(cmd, 'Nothing to close.')
         else back()
         break
+      case 'gear': navigate('gear','#/gear'); break
       case 'project': navigate('projects', '#/projects'); break
       case 'vim': openByArgument(cmd, arg); break
       case 'search': void list(arg); break
@@ -226,7 +229,7 @@ export function useTerminal() {
       case 'echo': output(cmd, arg); break
       case 'ls':
         if (mode.value === 'posts-list' || mode.value === 'post-detail') output(cmd, '', 'posts')
-        else output(cmd, 'posts/  projects/   about.md  friends.md  projects.md')
+        else output(cmd, 'posts/  projects/  gear/  about.md  friends.md  projects.md')
         break
       default:
         if (name === adminConfig.command.toLowerCase()) window.location.assign(adminConfig.path + '/login')
@@ -248,7 +251,7 @@ export function useTerminal() {
 
   function handleTabComplete() {
     const input = command.value.trimStart().replace(/\s+/, ' ').toLowerCase()
-    const options = input.startsWith('cd ') ? ['cd posts', 'cd projects', 'cd ..']
+    const options = input.startsWith('cd ') ? ['cd posts', 'cd projects', 'cd gear', 'cd ..']
       : input.startsWith('vim ') ? [...Object.keys(pages), ...posts.value.map(p => p.slug)].map(a => 'vim ' + a)
       : commands
     const matches = options.filter(option => option.toLowerCase().startsWith(input))

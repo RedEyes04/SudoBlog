@@ -13,6 +13,8 @@ declare module 'vue' {
     DeskScene: typeof import('./src/components/DeskScene.vue')['default']
     FriendRail: typeof import('./src/components/FriendRail.vue')['default']
     FriendsList: typeof import('./src/components/output/FriendsList.vue')['default']
+    GearRoom: typeof import('./src/components/GearRoom.vue')['default']
+    GearView: typeof import('./src/components/output/GearView.vue')['default']
     HelpOutput: typeof import('./src/components/output/HelpOutput.vue')['default']
     NBadge: typeof import('naive-ui')['NBadge']
     NButton: typeof import('naive-ui')['NButton']

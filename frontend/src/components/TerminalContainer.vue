@@ -15,6 +15,7 @@ import NightScene from './NightScene.vue'
 import PostDetail from './output/PostDetail.vue'
 import AboutView from './output/AboutView.vue'
 import FriendsList from './output/FriendsList.vue'
+import GearView from './output/GearView.vue'
 import ProjectsView from './output/ProjectsView.vue'
 
 const {
@@ -25,7 +26,7 @@ const {
 const terminal = ref<HTMLElement>()
 const input = ref<InstanceType<typeof TerminalInput>>()
 const fullscreen = computed(() => mode.value !== 'home' && mode.value !== 'posts-list')
-const illustrated = computed(() => ['about','friends','projects','guestbook'].includes(mode.value))
+const illustrated = computed(() => ['about','friends','projects','gear','guestbook'].includes(mode.value))
 const active = computed(() => mode.value === 'post-detail' ? 'posts-list' : mode.value)
 const landing = computed(() => mode.value === 'home' && history.value[0]?.type === 'banner')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -126,6 +127,7 @@ function moveSelection(direction: 'up' | 'down') {
             <h2>Lost on the rooftops</h2><p>This path leads nowhere.</p>
             <button @click="run('cd ~')">$ cd ~ &nbsp; ↵</button>
           </div>
+          <GearView v-else-if="mode === 'gear'" :paused="paused" />
           <ProjectsView v-else :projects="projects" :twikoo-env-id="siteConfig.twikooEnvId" />
         </main>
         <div v-show="history.length || !fullscreen" ref="terminal" class="terminal-body"

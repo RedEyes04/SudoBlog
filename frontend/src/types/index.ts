@@ -68,7 +68,7 @@ export interface GearItem {
   image: string
 }
 
-export type TerminalMode = 'home' | 'posts-list' | 'post-detail' | 'about' | 'friends' | 'projects' | 'lost' | 'guestbook'
+export type TerminalMode = 'gear' | 'home' | 'posts-list' | 'post-detail' | 'about' | 'friends' | 'projects' | 'lost' | 'guestbook'
 
 export interface HistoryEntry {
   id: number
