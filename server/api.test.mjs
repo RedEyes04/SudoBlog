@@ -34,6 +34,9 @@ before(async () => {
   }))
   const app = express()
   app.use(express.json())
+  const index = path.join(root,'index.html')
+  fs.writeFileSync(index,'<html><head><title>Blog</title></head><body></body></html>')
+  app.use('/site',(await import('./src/routes/discovery.ts')).discovery(index))
   for (const route of ['auth', 'config', 'posts', 'images', 'projects']) {
     app.use('/' + route, (await import('./src/routes/' + route + '.ts')).default)
   }
@@ -124,4 +127,22 @@ test('password-only change keeps the username', async () => {
   const changed = await request('/auth/credentials', 'PUT', { newPassword: 'new-test-password' }, auth)
   assert.equal(changed.status, 200)
   assert.equal((await request('/auth/login', 'POST', { username: 'test', password: 'new-test-password' })).status, 200)
+})
+
+test('full text, RSS, sitemap and canonical HTML only show published material', async () => {
+  for(const status of ['draft','publish']) {
+    await request('/posts','POST',{title:status,summary:'Hello & <world>',content:'UniquePhrase <script>alert(1)</script>',status},auth)
+  }
+  assert.deepEqual((await (await request('/posts?q=uniquephrase')).json()).map(p=>p.id),['publish'])
+  for(const route of ['/rss.xml','/sitemap.xml','/']) {
+    const text = await (await request('/site'+route)).text()
+    assert.ok(text.includes('/posts/publish'))
+    assert.ok(!text.includes('/posts/draft'))
+    assert.ok(!text.includes('<script>'))
+  }
+  assert.match(await (await request('/site/rss.xml')).text(),/Hello &amp; &lt;world&gt;/)
+  assert.equal((await request('/site/posts/draft')).status,404)
+  const page = await (await request('/site/posts/publish')).text()
+  assert.ok(page.includes('rel="canonical"'))
+  assert.ok(page.includes('&lt;script&gt;'))
 })

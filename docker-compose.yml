@@ -12,6 +12,7 @@ services:
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD_HASH=${ADMIN_PASSWORD_HASH:-}
       - POSTS_DIR=/posts
+      - SITE_URL=${SITE_URL:-}
     volumes:
       - ./posts:/posts
       - ./data:/data

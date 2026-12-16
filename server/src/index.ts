@@ -9,10 +9,12 @@ import authRoutes from './routes/auth.js'
 import postsRoutes from './routes/posts.js'
 import uploadRoutes from './routes/upload.js'
 import friendsRoutes from './routes/friends.js'
-import configRoutes from './routes/config.js'
+import configRoutes, { readSiteConfig } from './routes/config.js'
 import imagesRoutes from './routes/images.js'
 import githubRoutes from './routes/github.js'
 import projectsRoutes from './routes/projects.js'
+
+import { discovery } from './routes/discovery.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -48,10 +50,14 @@ app.get('/api/health', (_req, res) => {
 
 // Serve frontend static files (built into container)
 const frontendPath = path.resolve(__dirname, '..', 'public')
+app.use(discovery(path.join(frontendPath,'index.html')))
 app.use(express.static(frontendPath))
-// SPA fallback — all unmatched routes serve index.html
-app.get('*', (_req, res) => {
-  res.sendFile(path.join(frontendPath, 'index.html'))
+// Preserve the SPA for admin routes and show the pixel error page with a real 404 elsewhere.
+app.get('*', (req, res) => {
+  const admin = readSiteConfig().admin?.path || '/admin'
+  const known = req.path === admin || req.path.startsWith(admin + '/') ||
+    ['/about','/friends','/projects','/posts'].includes(req.path)
+  res.status(known ? 200 : 404).sendFile(path.join(frontendPath, 'index.html'))
 })
 
 app.listen(PORT, () => {

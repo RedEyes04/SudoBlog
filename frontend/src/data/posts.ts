@@ -58,3 +58,12 @@ export async function loadPost(slug: string): Promise<Post | null> {
     return null
   }
 }
+
+export async function searchPosts(term:string, signal?:AbortSignal) {
+  if (!term) return posts.value
+  if (term.startsWith('#')) return posts.value.filter(p => p.tags?.includes(term.slice(1)))
+  const response = await fetch('/api/posts?q=' + encodeURIComponent(term), {signal})
+  if (!response.ok) throw Error('Search unavailable')
+  const matches = new Set((await response.json()).map((p: {id:string}) => p.id))
+  return posts.value.filter(p => matches.has(p.slug))
+}

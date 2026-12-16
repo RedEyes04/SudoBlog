@@ -16,7 +16,9 @@ async function bootstrap() {
     return
   }
 
-  // Otherwise mount the terminal blog
+  if (location.pathname !== '/' && location.pathname !== '/index.html') {
+    history.replaceState(null, '', '/#' + location.pathname + location.search)
+  }
   createApp(App).mount('#app')
 }
 

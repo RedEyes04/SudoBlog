@@ -39,7 +39,7 @@ interface ConfigData {
   smtp?: SmtpConfig
 }
 
-function readSiteConfig(): ConfigData {
+export function readSiteConfig(): ConfigData {
   const filePath = dataPath()
   if (!fs.existsSync(filePath)) {
     return {

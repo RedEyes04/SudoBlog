@@ -24,6 +24,7 @@ export default defineConfig({
       deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/data/*.json', '**/src/content/posts/**'],
     },
     proxy: {
+      '^/(rss\\.xml|sitemap\\.xml|robots\\.txt|posts/)': { target: 'http://localhost:3456', changeOrigin: false },
       '/api': 'http://localhost:3456',
       '/images': 'http://localhost:3456',
     },

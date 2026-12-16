@@ -8,7 +8,7 @@ import { slugify } from '../utils/slugify.js'
 
 const router = Router()
 
-function postsDir(): string {
+export function postsDir(): string {
   return process.env.POSTS_DIR || path.resolve(process.cwd(), '..', 'posts')
 }
 
@@ -21,7 +21,7 @@ function safeSlug(id: string): string {
 }
 
 /** Normalize gray-matter date (can be Date object or string) to YYYY-MM-DD */
-function toDateStr(v: unknown): string {
+export function toDateStr(v: unknown): string {
   if (v instanceof Date) return v.toISOString().split('T')[0]
   if (typeof v === 'string') return v
   return ''
@@ -59,7 +59,9 @@ router.get('/', (req: AuthRequest, res) => {
     const posts = files
       .map((file) => {
         const raw = fs.readFileSync(path.join(dir, file), 'utf-8')
-        const { data } = matter(raw)
+        const { data, content } = matter(raw)
+        const term = String(req.query.q || '').trim().toLowerCase()
+        if (term && ![file, data.title, data.subtitle, data.summary, data.tags, content].some(v => String(v || '').toLowerCase().includes(term))) return null
         return {
           id: file.replace(/\.md$/, ''),
           title: data.title || 'Untitled',
@@ -72,7 +74,7 @@ router.get('/', (req: AuthRequest, res) => {
           pinned: data.pinned === true || data.pinned === 'true',
         }
       })
-      .filter(post => req.user || post.status === 'publish')
+      .filter((post): post is NonNullable<typeof post> => !!post && (!!req.user || post.status === 'publish'))
       .sort((a, b) => {
         // Pinned posts first
         if (a.pinned && !b.pinned) return -1
