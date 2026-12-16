@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import type { Post } from '../../types'
+import { views, read, award } from '../../composables/world'
+import { posts } from '../../data/posts'
 import { useComments } from '../../composables/useComments'
 
 const props = defineProps<{ post: Post, twikooEnvId?: string }>()
@@ -15,12 +17,58 @@ const html = DOMPurify.sanitize(rendered, {
   FORBID_TAGS: ['style', 'form', 'button'],
   FORBID_ATTR: ['style', 'name'],
 })
+const minutes = Math.max(1, Math.ceil((html.replace(/<[^>]*>/g,'').match(/[\u3400-\u9fff]|[a-z0-9]+/gi)?.length || 0)/250))
+const related = posts.value.filter(p => p.slug !== props.post.slug)
+  .map(p => ({...p,score:p.tags?.filter(t=>props.post.tags?.includes(t)).length || 0}))
+  .sort((a,b) => b.score-a.score).slice(0,3)
+const progress = ref(0)
+const storageKey = 'sudo-page-' + props.post.slug
+let scroller: HTMLElement | null = null
+let size: ResizeObserver | undefined
+interface Position { top:number; index:number; offset:number }
+let restore:Position | undefined
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || 'null')
+  if (saved?.top > 0 && Number.isFinite(saved.offset)) restore = saved
+} catch { /* No saved position */ }
+let finish: number | undefined
+function updateProgress(event?:Event) {
+  if (!scroller || !body.value) return
+  const el = scroller
+  // Keep the same paragraph in view as images above it finish loading.
+  if (restore && !event) {
+    const anchor = body.value.children[restore.index]
+    const target = anchor ? el.scrollTop + anchor.getBoundingClientRect().top - el.getBoundingClientRect().top - restore.offset : restore.top
+    if (Math.abs(target - el.scrollTop) > 1) el.scrollTop = Math.max(0,target)
+  }
+  const end = body.value.getBoundingClientRect().bottom - el.getBoundingClientRect().top + el.scrollTop - el.clientHeight
+  progress.value = end <= 0 ? 100 : Math.min(100, Math.round(el.scrollTop/end*100))
+  if (progress.value < 100) { clearTimeout(finish); finish = undefined }
+  else if (!finish && !read.value.includes(props.post.slug)) {
+    finish = window.setTimeout(() => {
+      read.value.push(props.post.slug)
+      award('first')
+      if (read.value.length >= 10) award('books')
+    },1300)
+  }
+}
+function remember() {
+  if (!scroller || !body.value) return
+  const top = Math.round(scroller.scrollTop)
+  const y = scroller.getBoundingClientRect().top
+  const elements = Array.from(body.value.children)
+  const index = elements.findIndex(child => child.getBoundingClientRect().bottom >= y)
+  const offset = index < 0 ? 0 : Math.round(elements[index].getBoundingClientRect().top - y)
+  try { localStorage.setItem(storageKey,JSON.stringify({top,index,offset})) } catch { /* Session only */ }
+}
+function cancelRestore(){ restore = undefined }
 const body = ref<HTMLElement>()
 const tocItems = ref<{ id: string, text: string, level: number }[]>([])
 const activeId = ref('')
 let observer: IntersectionObserver | undefined
 
 function scrollToHeading(id: string) {
+  cancelRestore()
   document.getElementById(id)?.scrollIntoView({ behavior: document.querySelector('.terminal-shell.paused') ? 'auto' : 'smooth', block: 'start' })
   activeId.value = id
 }
@@ -38,6 +86,15 @@ async function copyCode(button: HTMLButtonElement, text: string) {
 onMounted(() => {
   const el = body.value
   if (!el) return
+  scroller = el.closest('.fullscreen-content')
+  scroller?.addEventListener('scroll',updateProgress,{passive:true})
+  scroller?.addEventListener('wheel',cancelRestore,{passive:true})
+  scroller?.addEventListener('pointerdown',cancelRestore)
+  scroller?.addEventListener('keydown',cancelRestore)
+  window.addEventListener('pagehide',remember)
+  size = new ResizeObserver(() => updateProgress())
+  size.observe(el)
+  if (scroller) size.observe(scroller)
   observer = new IntersectionObserver(entries => {
     const visible = entries.find(entry => entry.isIntersecting)
     if (visible) activeId.value = visible.target.id
@@ -89,18 +146,30 @@ onMounted(() => {
   })
 })
 
-onUnmounted(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  remember()
+  clearTimeout(finish)
+  observer?.disconnect()
+  size?.disconnect()
+  scroller?.removeEventListener('scroll',updateProgress)
+  scroller?.removeEventListener('wheel',cancelRestore)
+  scroller?.removeEventListener('pointerdown',cancelRestore)
+  scroller?.removeEventListener('keydown',cancelRestore)
+  window.removeEventListener('pagehide',remember)
+})
 </script>
 
 <template>
   <div class="post-page">
+    <div role="progressbar" aria-label="Reading progress" :aria-valuenow="progress" class="progress" :style="{width:progress+'%'}"/>
     <!-- Main content -->
     <div class="post-content">
       <!-- Header -->
       <div class="post-header">
         <h1 class="post-title">{{ post.title }}</h1>
         <p v-if="post.subtitle" class="post-subtitle">{{ post.subtitle }}</p>
-        <p class="post-date">{{ post.date }}</p>
+        <p class="post-date">{{ post.date }} · {{minutes}} min read <span v-if="views !== undefined"> · {{views}} {{views===1?'view':'views'}}</span></p>
+        <div class="tags"><a v-for="tag in post.tags" :key="tag" :href="'#/posts?q='+encodeURIComponent('#'+tag)">#{{tag}}</a></div>
       </div>
 
       <!-- Summary -->
@@ -115,6 +184,11 @@ onUnmounted(() => observer?.disconnect())
 
       <hr class="divider" />
 
+      <section v-if="related.length" class="related">
+        <h3>Read next</h3>
+        <a v-for="p in related" :key="p.slug" :href="'#/posts/'+encodeURIComponent(p.slug)">{{p.title}} →</a>
+      </section>
+      <button class="top" @click="cancelRestore();scroller?.scrollTo(0,0)">↑ Back to top</button>
       <!-- Comments -->
       <div id="tcomment" class="comment-section" />
     </div>
@@ -143,6 +217,13 @@ onUnmounted(() => observer?.disconnect())
 </template>
 
 <style scoped>
+.progress{position:fixed;top:0;left:0;height:3px;z-index:20;background:linear-gradient(90deg,#78eedc,#bf97ff);pointer-events:none}
+.top,.tags a,.related a{font:inherit;font-size:.9em;text-decoration:none;background:none;border:none;color:var(--green);cursor:pointer;margin-right:1em}
+.related a{display:block;margin:1rem 0}
+.tags{margin-top:.6rem}
+.top{margin:1rem 0}
+.post-page .post-content{min-width:0}
+
 .post-page {
   min-height: 100%;
   padding: 2rem;
