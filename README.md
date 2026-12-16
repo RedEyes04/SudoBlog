@@ -37,7 +37,13 @@ Vue 3 + Express，无数据库 —— 文章存 Markdown，配置存 JSON。设�
 | `help` | 显示所有可用命令 |
 | `ls` | 列出当前目录内容（根目录显示 posts/、projects/、about.md、friends.md、projects.md） |
 | `cd posts` | 进入文章目录，浏览文章列表 |
-| `search <关键词>` | 搜索标题、副标题、摘要、文件名和标签，如 `search Hexo` |
+| `search <关键词>` | 搜索正文、标题、副标题、摘要、文件名和标签。`search #Hexo` 按标签筛选 |
+| `Ctrl+K` / `⌘K` | 搜文章或执行命令，方向键选择，回车确认 |
+| `weather` | 调整昼夜和天气，可用 `weather rain`、`weather snow`、`weather meteor`、`weather clear` |
+| `music` | 打开磁带机，可用 `music play`、`music pause` 和 `music next` |
+| `cat` | 和猫互动，可用 `cat pet`、`cat feed`、`cat sleep` 和 `cat wake` |
+| `guestbook` / `passport` / `achievements` | 留言板、旅行护照和成就 |
+| `history` / `neofetch` / `random` | 本次会话的命令、终端信息和随机文章 |
 | `project` / `cd projects` | 查看项目与 GitHub 贡献日历 |
 | `cd ..` | 返回上一级目录 |
 | `vim <slug>` | 通过文章 slug 打开文章（如 `vim 01-getting-started-vue3`） |
@@ -52,7 +58,7 @@ Vue 3 + Express，无数据库 —— 文章存 Markdown，配置存 JSON。设�
 | `echo <text>` | 输出一段文本 |
 | `admin` | 跳转到后台管理（命令可在配置中修改） |
 
-支持点击命令、Tab 补全和上下箭头翻阅历史。在文章列表中可直接输入编号打开文章，浏览器前进和后退会恢复对应页面。置顶文章在列表右侧显示 ⭐️ 图标。
+支持点击命令、Tab 补全和上下箭头翻阅历史。在文章列表中可直接输入编号打开文章，浏览器前进和后退会恢复对应页面。置顶文章单独分组。阅读位置、护照和成就保存在当前浏览器。
 
 ### 进入后台
 
@@ -71,6 +77,10 @@ Vue 3 + Express，无数据库 —— 文章存 Markdown，配置存 JSON。设�
 ---
 
 ## 后台功能
+
+- 仪表盘按 UTC 日历展示近 14 天浏览量和访客数。访客数按浏览器随机标识去重，服务端仅保留当天的标识摘要，统计文件为 `data/analytics.json`。
+- Markdown 支持实时预览。未提交编辑会在当前浏览器自动保存，重新打开同一篇文章时可恢复。每篇文章在 `data/versions/` 最多保留 15 份旧版本。加载历史版本后需手动保存才会生效。
+- 仪表盘支持导出和导入内容备份（导入上限 100 MiB）。导入覆盖同名文章、图片、公开设置、项目和友链，保留未重名文件。账号密码、邮件设置、访问统计、版本历史及第三方评论不在备份内。导入前请先导出当前数据。
 
 - **仪表盘** — 文章数量统计、最近文章一览
 - **文章编辑器** — TipTap 所见即所得，拖拽上传图片、粘贴 Markdown、文章置顶
@@ -154,7 +164,7 @@ docker compose up -d
 
 ### Nginx 反向代理
 
-如需 Nginx 前置，将 `/api` 和 `/images` 代理到后端 `localhost:3456`。
+建议设置 `SITE_URL=https://你的域名`，用于文章规范网址、RSS 和站点地图。Nginx 可将整站代理到运行生产构建的 Express，保留原始 Host。若单独托管静态资源，请同时将 `/api`、`/images`、`/posts/`、`/rss.xml`、`/sitemap.xml`、`/robots.txt` 代理给后端，并将构建文件放入 `server/public/`。
 
 ---
 

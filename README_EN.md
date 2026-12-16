@@ -37,7 +37,13 @@ Vue 3 + Express, no database — posts are Markdown files, config is JSON. Desig
 | `help` | Show all available commands |
 | `ls` | List current directory (root shows posts/, projects/, about.md, friends.md, projects.md) |
 | `cd posts` | Enter the posts directory and browse |
-| `search <term>` | Search post titles, subtitles, summaries, slugs and tags |
+| `search <term>` | Search full text and metadata. Use `search #Hexo` for an exact tag |
+| `Ctrl+K` / `⌘K` | Search articles and commands, then use arrows and Enter |
+| `weather` | Choose a sky or set clear, rain, snow or meteor |
+| `music` | Open the player or use play, pause or next |
+| `cat` | Pet, feed, sleep or wake the cat |
+| `guestbook` / `passport` / `achievements` | Open comments, travel stamps or badges |
+| `history` / `neofetch` / `random` | Session commands, terminal info or a random article |
 | `project` / `cd projects` | Browse projects and GitHub contributions |
 | `cd ..` | Go back to parent directory |
 | `vim <slug>` | Open a post by its slug |
@@ -70,6 +76,11 @@ Type `admin` (default; configurable in `data/config.json`) in the terminal. The 
 ---
 
 ## Admin Features
+
+- The dashboard shows 14 days of UTC traffic. Visitors are counted per browser using a random identifier. Only today's hashes are kept in `data/analytics.json`.
+- The editor previews Markdown and saves unfinished work in the browser. The server keeps up to 15 previous saves per article in `data/versions/`. Loading a revision leaves the published post unchanged until you save.
+- Export a content backup before importing one (100 MiB import limit). Import replaces matching posts and images, public site settings, projects and friends. It preserves unrelated files. Credentials, mail settings, analytics, revisions and third-party comments are excluded.
+- Set `SITE_URL` to the public origin for canonical links, RSS and the sitemap. Serve the production build from `server/public/` and forward `/posts/`, `/rss.xml`, `/sitemap.xml` and `/robots.txt` to Express along with API and image routes.
 
 - Post editor — TipTap WYSIWYG, drag-and-drop image upload, Markdown paste
 - Image management — grid preview, filter by published / draft / unused, batch delete
