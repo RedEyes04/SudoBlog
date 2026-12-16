@@ -1,10 +1,10 @@
 <template>
   <div>
-    <div class="pg-head"><h2>申请管理</h2></div>
+    <div class="pg-head"><h2>Link requests</h2></div>
     <n-card class="card">
       <n-tabs v-model:value="tab" type="segment" class="tabs">
-        <n-tab-pane name="pending" tab="待处理" />
-        <n-tab-pane name="all" tab="全部" />
+        <n-tab-pane name="pending" tab="Pending" />
+        <n-tab-pane name="all" tab="All" />
       </n-tabs>
       <n-data-table :columns="cols" :data="filtered" :loading="store.loading" :bordered="false" size="small" />
     </n-card>
@@ -23,22 +23,22 @@ const tab = ref('pending')
 
 const filtered = computed(() => tab.value==='pending' ? store.applications.filter(a=>a.status==='pending') : store.applications)
 
-function fmt(d: string) { return new Date(d).toLocaleString('zh-CN') }
+function fmt(d: string) { return new Date(d).toLocaleString('en-US') }
 
-async function approve(id:string) { try { await store.approveFriend(id); message.success('已通过') } catch { } }
-async function reject(id:string) { try { await store.rejectFriend(id); message.success('已拒绝') } catch { } }
-async function del(id:string) { try { await store.deleteFriend(id); message.success('已删除') } catch { } }
+async function approve(id:string) { try { await store.approveFriend(id); message.success('Approved') } catch { } }
+async function reject(id:string) { try { await store.rejectFriend(id); message.success('Rejected') } catch { } }
+async function del(id:string) { try { await store.deleteFriend(id); message.success('Deleted') } catch { } }
 
 const cols = [
-  { title:'名称', key:'name' },
-  { title:'链接', key:'url', ellipsis:true, render:(r:any)=>h('a',{href:r.url,target:'_blank',style:{color:'#1a1a1a',textDecoration:'none'}},r.url) },
-  { title:'描述', key:'description', ellipsis:true },
-  { title:'提交时间', key:'createdAt', width:160, render:(r:any)=>r.createdAt?fmt(r.createdAt):'-' },
-  { title:'状态', key:'status', width:90, render:(r:any)=>h(NTag,{type:r.status==='approved'?'success':r.status==='rejected'?'error':'warning',size:'small',bordered:false},{default:()=>r.status==='approved'?'已通过':r.status==='rejected'?'已拒绝':'待处理'}) },
-  { title:'操作', key:'actions', width:160, render:(r:any)=>r.status==='pending'?h('div',{style:{display:'flex',gap:'6px'}},[
-    h(NButton,{size:'tiny',type:'success',onClick:()=>approve(r.id)},{default:()=>'通过'}),
-    h(NButton,{size:'tiny',type:'error',onClick:()=>reject(r.id)},{default:()=>'拒绝'}),
-  ]):h(NPopconfirm,{onPositiveClick:()=>del(r.id)},{default:()=>'确定删除？',trigger:()=>h(NButton,{size:'tiny',type:'error'},{default:()=>'删除'})}) },
+  { title:'Name', key:'name' },
+  { title:'URL', key:'url', ellipsis:true, render:(r:any)=>h('a',{href:r.url,target:'_blank',style:{color:'#1a1a1a',textDecoration:'none'}},r.url) },
+  { title:'Description', key:'description', ellipsis:true },
+  { title:'Submitted', key:'createdAt', width:160, render:(r:any)=>r.createdAt?fmt(r.createdAt):'-' },
+  { title:'Status', key:'status', width:90, render:(r:any)=>h(NTag,{type:r.status==='approved'?'success':r.status==='rejected'?'error':'warning',size:'small',bordered:false},{default:()=>r.status==='approved'?'Approved':r.status==='rejected'?'Rejected':'Pending'}) },
+  { title:'Actions', key:'actions', width:160, render:(r:any)=>r.status==='pending'?h('div',{style:{display:'flex',gap:'6px'}},[
+    h(NButton,{size:'tiny',type:'success',onClick:()=>approve(r.id)},{default:()=>'Approve'}),
+    h(NButton,{size:'tiny',type:'error',onClick:()=>reject(r.id)},{default:()=>'Reject'}),
+  ]):h(NPopconfirm,{onPositiveClick:()=>del(r.id)},{default:()=>'Delete this item?',trigger:()=>h(NButton,{size:'tiny',type:'error'},{default:()=>'Delete'})}) },
 ]
 
 onMounted(() => store.fetchApplications())

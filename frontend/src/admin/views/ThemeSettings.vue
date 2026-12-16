@@ -1,37 +1,37 @@
 <template>
   <div>
-    <div class="pg-head"><h2>主题设置</h2><n-button type="primary" :loading="saving" @click="saveAll">保存设置</n-button></div>
+    <div class="pg-head"><h2>Appearance</h2><n-button type="primary" :loading="saving" @click="saveAll">Save settings</n-button></div>
 
     <n-space vertical :size="16">
       <!-- Personal Info -->
-      <n-card title="个人信息" class="card">
+      <n-card title="Profile" class="card">
         <n-form label-placement="top" size="small">
           <n-grid :cols="2" :x-gap="16">
-            <n-gi><n-form-item label="昵称"><n-input v-model:value="form.site.name" /></n-form-item></n-gi>
-            <n-gi><n-form-item label="头像"><n-input v-model:value="form.site.avatar" /></n-form-item></n-gi>
+            <n-gi><n-form-item label="Display name"><n-input v-model:value="form.site.name" /></n-form-item></n-gi>
+            <n-gi><n-form-item label="Avatar"><n-input v-model:value="form.site.avatar" /></n-form-item></n-gi>
           </n-grid>
-          <n-form-item label="简介"><n-input v-model:value="form.site.bio" type="textarea" :rows="3" /></n-form-item>
+          <n-form-item label="Bio"><n-input v-model:value="form.site.bio" type="textarea" :rows="3" /></n-form-item>
           <n-grid :cols="2" :x-gap="16">
-            <n-gi><n-form-item label="备案号"><n-input v-model:value="form.site.beian" /></n-form-item></n-gi>
-            <n-gi><n-form-item label="GitHub 用户名"><n-input v-model:value="form.site.githubUsername" placeholder="github 用户名" /></n-form-item></n-gi>
+            <n-gi><n-form-item label="ICP filing number"><n-input v-model:value="form.site.beian" /></n-form-item></n-gi>
+            <n-gi><n-form-item label="GitHub username"><n-input v-model:value="form.site.githubUsername" placeholder="GitHub username" /></n-form-item></n-gi>
           </n-grid>
           <n-grid :cols="2" :x-gap="16">
-            <n-gi><n-form-item label="Twikoo 评论地址"><n-input v-model:value="form.site.twikooEnvId" placeholder="https://twikoo.xxx.top" /></n-form-item></n-gi>
+            <n-gi><n-form-item label="Twikoo environment ID or URL"><n-input v-model:value="form.site.twikooEnvId" placeholder="https://twikoo.xxx.top" /></n-form-item></n-gi>
           </n-grid>
         </n-form>
       </n-card>
 
       <!-- ASCII Banner -->
-      <n-card title="ASCII 横幅" class="card">
+      <n-card title="ASCII banner" class="card">
         <template #header-extra>
-          <span class="card-hint">终端启动时的 ASCII 艺术字横幅</span>
+          <span class="card-hint">Shown on the terminal home screen</span>
         </template>
         <n-space :size="8" align="center">
-          <n-input v-model:value="asciiText" placeholder="输入文字，一键生成" style="flex:1" @keyup.enter="genAscii" />
-          <n-button type="primary" :loading="generating" @click="genAscii">生成</n-button>
+          <n-input v-model:value="asciiText" placeholder="Enter banner text" style="flex:1" @keyup.enter="genAscii" />
+          <n-button type="primary" :loading="generating" @click="genAscii">Generate</n-button>
         </n-space>
-        <div v-if="generated" class="ascii-preview"><pre>{{ generated }}</pre><n-button size="tiny" type="primary" style="margin-top:8px" @click="applyAscii">应用</n-button></div>
-        <n-input v-model:value="form.asciiBanner" type="textarea" :rows="6" placeholder="直接编辑 ASCII 横幅..." class="ascii-input" />
+        <div v-if="generated" class="ascii-preview"><pre>{{ generated }}</pre><n-button size="tiny" type="primary" style="margin-top:8px" @click="applyAscii">Apply</n-button></div>
+        <n-input v-model:value="form.asciiBanner" type="textarea" :rows="6" placeholder="Edit the ASCII banner…" class="ascii-input" />
         <div v-if="form.asciiBanner" class="ascii-render"><pre>{{ form.asciiBanner }}</pre></div>
       </n-card>
     </n-space>
@@ -58,21 +58,21 @@ const generated = ref('')
 const generating = ref(false)
 
 async function genAscii() {
-  if (!asciiText.value.trim()) { message.warning('请输入文字'); return }
+  if (!asciiText.value.trim()) { message.warning('Enter some text'); return }
   generating.value = true
   try { const { data } = await api.post('/config/ascii', { text: asciiText.value.trim() }); generated.value = data.ascii } catch { }
   finally { generating.value = false }
 }
-function applyAscii() { form.asciiBanner = '\n' + generated.value + '\n'; message.success('已应用') }
+function applyAscii() { form.asciiBanner = '\n' + generated.value + '\n'; message.success('Applied') }
 
 async function saveAll() {
   saving.value = true
   try {
     await store.updateConfig({
-      site: { ...store.config.site, name: form.site.name, avatar: form.site.avatar, bio: form.site.bio, beian: form.site.beian, twikooEnvId: form.site.twikooEnvId, githubUsername: form.site.githubUsername },
+      site: { ...store.config.site, ...form.site },
       asciiBanner: form.asciiBanner,
     })
-    message.success('已保存')
+    message.success('Saved')
   } catch { }
   finally { saving.value = false }
 }

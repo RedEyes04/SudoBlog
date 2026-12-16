@@ -25,7 +25,7 @@ api.interceptors.response.use(
         window.location.href = p + '/login'
       }
     }
-    const msg = error.response?.data?.error || '请求失败'
+    const msg = error.response?.data?.error || 'Request failed'
     message.error(msg)
     return Promise.reject(error)
   },

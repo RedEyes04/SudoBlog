@@ -1,10 +1,10 @@
 <template>
   <div>
     <div class="pg-head">
-      <h2>图片管理</h2>
+      <h2>Images</h2>
       <div class="pg-head-actions">
         <n-checkbox v-if="store.images.length" :checked="allSelected" :indeterminate="someSelected && !allSelected" @update:checked="toggleSelectAll" style="margin-right:4px" />
-        <span class="count" v-if="store.images.length">{{ store.images.length }} 张图片</span>
+        <span class="count" v-if="store.images.length">{{ store.images.length }} images</span>
         <n-popconfirm
           v-if="store.unusedImages.length > 0"
           @positive-click="cleanupAll"
@@ -12,12 +12,12 @@
           <template #trigger>
             <n-button type="warning" :loading="cleaning">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="margin-right:5px;vertical-align:-2px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-              清理未使用图片
+              Clean up unused
             </n-button>
           </template>
           <div style="max-width:280px">
-            <p style="margin:0 0 8px;font-weight:600">确定删除所有未使用图片？</p>
-            <p style="margin:0;color:#999;font-size:13px">此操作将删除 {{ store.unusedImages.length }} 张未被任何文章引用的图片，不可撤销。</p>
+            <p style="margin:0 0 8px;font-weight:600">Delete all unused images?</p>
+            <p style="margin:0;color:#999;font-size:13px">This permanently deletes {{ store.unusedImages.length }} images with no references in posts, site settings, projects or friend links.</p>
           </div>
         </n-popconfirm>
         <n-upload
@@ -29,7 +29,7 @@
         >
           <n-button type="primary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="margin-right:5px;vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            上传图片
+            Upload image
           </n-button>
         </n-upload>
       </div>
@@ -43,22 +43,22 @@
         size="large"
         animated
       >
-        <n-tab-pane name="all" :tab="`全部照片 (${store.images.length})`" />
-        <n-tab-pane name="published" :tab="`文章 (${store.publishedImages.length})`" />
-        <n-tab-pane name="draft" :tab="`草稿 (${store.draftImages.length})`" />
-        <n-tab-pane name="unused" :tab="`未使用 (${store.unusedImages.length})`" />
+        <n-tab-pane name="all" :tab="`All (${store.images.length})`" />
+        <n-tab-pane name="published" :tab="`Posts (${store.publishedImages.length})`" />
+        <n-tab-pane name="draft" :tab="`Drafts (${store.draftImages.length})`" />
+        <n-tab-pane name="unused" :tab="`Unused (${store.unusedImages.length})`" />
       </n-tabs>
     </n-card>
 
     <!-- Batch toolbar -->
     <div class="batch-bar" v-if="selected.size > 0">
-      <span class="batch-count">已选 {{ selected.size }} 张</span>
-      <n-button size="small" quaternary @click="selected.clear()">取消选择</n-button>
+      <span class="batch-count">{{ selected.size }} selected</span>
+      <n-button size="small" quaternary @click="selected.clear()">Deselect all</n-button>
       <n-popconfirm @positive-click="batchDel">
         <template #trigger>
-          <n-button size="small" type="error">批量删除</n-button>
+          <n-button size="small" type="error">Delete selected</n-button>
         </template>
-        确定删除选中的 {{ selected.size }} 张图片？
+        Permanently delete the selected images ({{ selected.size }})?
       </n-popconfirm>
     </div>
 
@@ -85,33 +85,33 @@
         <div class="img-usage" v-if="img.usedBy.length">
           <n-tag
             v-for="u in img.usedBy"
-            :key="u.slug"
+            :key="u.status + u.slug"
             size="tiny"
             :bordered="false"
             :type="u.status === 'publish' ? 'success' : 'warning'"
           >
-            {{ u.status === 'publish' ? '文章' : '草稿' }}:{{ u.title }}
+            {{ u.status === 'site' ? u.title : (u.status === 'publish' ? 'Post' : 'Draft') + ' · ' + u.title }}
           </n-tag>
         </div>
         <div class="img-usage img-unused" v-else>
-          <n-tag size="tiny" :bordered="false" type="default">未使用</n-tag>
+          <n-tag size="tiny" :bordered="false" type="default">Unused</n-tag>
         </div>
         <div class="img-actions">
           <n-button size="tiny" quaternary @click="copyUrl(img.url)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" style="margin-right:3px;vertical-align:-1px"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            复制 URL
+            Copy URL
           </n-button>
           <n-popconfirm @positive-click="del(img.filename)">
             <template #trigger>
-              <n-button size="tiny" quaternary type="error">删除</n-button>
+              <n-button size="tiny" quaternary type="error">Delete</n-button>
             </template>
-            确定删除这张图片？
+            Delete this image?
           </n-popconfirm>
         </div>
       </div>
     </div>
 
-    <n-modal v-model:show="showPreview" preset="card" title="预览" style="width:auto;max-width:90vw">
+    <n-modal v-model:show="showPreview" preset="card" title="Preview" style="width:auto;max-width:90vw">
       <img :src="preview" style="max-width:100%;max-height:75vh;display:block" />
     </n-modal>
   </div>
@@ -136,10 +136,10 @@ const allSelected = computed(() => store.images.length > 0 && selected.value.siz
 const someSelected = computed(() => selected.value.size > 0)
 
 const emptyDesc = computed(() => {
-  if (store.filter === 'unused') return '所有图片都在使用中'
-  if (store.filter === 'draft') return '没有草稿中使用的图片'
-  if (store.filter === 'published') return '没有文章中使用的图片'
-  return '暂无上传的图片'
+  if (store.filter === 'unused') return 'All images are in use'
+  if (store.filter === 'draft') return 'No images in drafts'
+  if (store.filter === 'published') return 'No images in published posts'
+  return 'No images uploaded yet'
 })
 
 const uploadUrl = '/api/upload'
@@ -149,7 +149,7 @@ const uploadHeaders = computed(() => ({
 
 function onUploaded() {
   store.fetchImages()
-  message.success('上传成功')
+  message.success('Uploaded')
 }
 
 function toggleSelect(filename: string) {
@@ -173,9 +173,9 @@ function toggleSelectAll(checked: boolean) {
 async function copyUrl(url: string) {
   try {
     await navigator.clipboard.writeText(window.location.origin + url)
-    message.success('URL 已复制')
+    message.success('URL copied')
   } catch {
-    message.error('复制失败')
+    message.error('Could not copy URL')
   }
 }
 
@@ -184,9 +184,9 @@ async function del(filename: string) {
     await store.deleteImage(filename)
     selected.value.delete(filename)
     selected.value = new Set(selected.value)
-    message.success('已删除')
+    message.success('Deleted')
   } catch {
-    message.error('删除失败')
+    message.error('Could not delete image')
   }
 }
 
@@ -195,9 +195,9 @@ async function batchDel() {
     const filenames = [...selected.value]
     await store.batchDeleteImages(filenames)
     selected.value = new Set()
-    message.success(`已删除 ${filenames.length} 张图片`)
+    message.success(`Deleted ${filenames.length} images`)
   } catch {
-    message.error('批量删除失败')
+    message.error('Could not delete selected images')
   }
 }
 
@@ -206,9 +206,9 @@ async function cleanupAll() {
   cleaning.value = true
   try {
     const result = await store.cleanupUnusedImages()
-    message.success(`已清理 ${result.count} 张未使用图片`)
+    message.success(`Deleted ${result.count} unused images`)
   } catch {
-    message.error('清理失败')
+    message.error('Could not remove unused images')
   } finally {
     cleaning.value = false
   }

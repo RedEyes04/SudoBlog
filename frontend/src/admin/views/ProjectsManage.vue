@@ -1,36 +1,36 @@
 <template>
   <div>
     <div class="pg-head">
-      <h2>项目管理</h2>
-      <n-button type="primary" @click="openCreate">新建项目</n-button>
+      <h2>Projects</h2>
+      <n-button type="primary" @click="openCreate">New project</n-button>
     </div>
 
     <n-data-table :columns="columns" :data="projects" :bordered="false" :single-line="false" class="table" />
 
     <!-- Create/Edit Modal -->
-    <n-modal v-model:show="showModal" preset="card" :title="editingId ? '编辑项目' : '新建项目'" style="max-width:640px">
+    <n-modal v-model:show="showModal" preset="card" :title="editingId ? 'Edit project' : 'New project'" style="max-width:640px">
       <n-form label-placement="top" size="small">
         <n-grid :cols="2" :x-gap="12">
-          <n-gi><n-form-item label="项目名称" required><n-input v-model:value="form.name" /></n-form-item></n-gi>
-          <n-gi><n-form-item label="链接" required><n-input v-model:value="form.link" placeholder="https://github.com/..." /></n-form-item></n-gi>
+          <n-gi><n-form-item label="Project name" required><n-input v-model:value="form.name" /></n-form-item></n-gi>
+          <n-gi><n-form-item label="URL" required><n-input v-model:value="form.link" placeholder="https://github.com/..." /></n-form-item></n-gi>
         </n-grid>
-        <n-form-item label="描述" required><n-input v-model:value="form.description" type="textarea" :rows="2" /></n-form-item>
+        <n-form-item label="Description" required><n-input v-model:value="form.description" type="textarea" :rows="2" /></n-form-item>
         <n-grid :cols="2" :x-gap="12">
           <n-gi>
-            <n-form-item label="技术栈">
+            <n-form-item label="Stack">
               <n-select
                 v-model:value="form.tech"
                 multiple
                 tag
                 filterable
-                placeholder="选择或输入技术栈"
+                placeholder="Select or add technologies"
                 :options="techOptions"
               />
             </n-form-item>
           </n-gi>
-          <n-gi><n-form-item label="GitHub 仓库"><n-input v-model:value="form.githubRepo" placeholder="用户名/仓库名" /></n-form-item></n-gi>
+          <n-gi><n-form-item label="GitHub repository"><n-input v-model:value="form.githubRepo" placeholder="owner/repository" /></n-form-item></n-gi>
         </n-grid>
-        <n-form-item label="项目图片">
+        <n-form-item label="Project image">
           <n-space align="center" :size="12">
             <n-upload
               :action="uploadUrl"
@@ -40,17 +40,17 @@
               accept="image/*"
               response-type="json"
             >
-              <n-button size="small">上传图片</n-button>
+              <n-button size="small">Upload image</n-button>
             </n-upload>
-            <n-input v-model:value="form.image" placeholder="或直接填写图片 URL" style="flex:1" />
+            <n-input v-model:value="form.image" placeholder="Or enter an image URL" style="flex:1" />
             <img v-if="form.image" :src="form.image" class="img-preview" />
           </n-space>
         </n-form-item>
       </n-form>
       <template #footer>
         <n-space justify="end">
-          <n-button @click="showModal = false">取消</n-button>
-          <n-button type="primary" :loading="saving" @click="save">保存</n-button>
+          <n-button @click="showModal = false">Cancel</n-button>
+          <n-button type="primary" :loading="saving" @click="save">Save</n-button>
         </n-space>
       </template>
     </n-modal>
@@ -97,7 +97,7 @@ function onImageUploaded({ event }: any) {
   const data = event?.target?.response
   if (data?.url) {
     form.image = data.url
-    message.success('图片已上传')
+    message.success('Image uploaded')
   }
 }
 
@@ -129,23 +129,23 @@ const techOptions = [
 ]
 
 const columns = [
-  { title: '名称', key: 'name', width: 120 },
-  { title: '描述', key: 'description', ellipsis: { tooltip: true } },
+  { title: 'Name', key: 'name', width: 120 },
+  { title: 'Description', key: 'description', ellipsis: { tooltip: true } },
   {
-    title: '技术栈', key: 'tech', width: 200,
+    title: 'Stack', key: 'tech', width: 200,
     render(row: Project) {
       return row.tech?.map((t: string) => h(NTag, { size: 'small', style: { marginRight: '4px' } }, { default: () => t }))
     },
   },
   { title: 'GitHub', key: 'githubRepo', width: 140 },
   {
-    title: '操作', key: 'actions', width: 120,
+    title: 'Actions', key: 'actions', width: 150,
     render(row: Project) {
       return h('div', { style: { display: 'flex', gap: '8px' } }, [
-        h(NButton, { size: 'tiny', onClick: () => openEdit(row) }, { default: () => '编辑' }),
+        h(NButton, { size: 'tiny', onClick: () => openEdit(row) }, { default: () => 'Edit' }),
         h(NPopconfirm, { onPositiveClick: () => remove(row.id) }, {
-          trigger: () => h(NButton, { size: 'tiny', type: 'error' }, { default: () => '删除' }),
-          default: () => '确定删除？',
+          trigger: () => h(NButton, { size: 'tiny', type: 'error' }, { default: () => 'Delete' }),
+          default: () => 'Delete this item?',
         }),
       ])
     },
@@ -173,7 +173,7 @@ function openEdit(p: Project) {
 
 async function save() {
   if (!form.name.trim() || !form.description.trim() || !form.link.trim()) {
-    message.warning('请填写名称、描述和链接')
+    message.warning('Enter a name, a description and a URL')
     return
   }
   saving.value = true
@@ -188,10 +188,10 @@ async function save() {
     }
     if (editingId.value) {
       await api.put(`/projects/${editingId.value}`, payload)
-      message.success('已更新')
+      message.success('Updated')
     } else {
       await api.post('/projects', payload)
-      message.success('已创建')
+      message.success('Created')
     }
     showModal.value = false
     await fetchProjects()
@@ -202,7 +202,7 @@ async function save() {
 async function remove(id: string) {
   try {
     await api.delete(`/projects/${id}`)
-    message.success('已删除')
+    message.success('Deleted')
     await fetchProjects()
   } catch { }
 }

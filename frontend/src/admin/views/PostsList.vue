@@ -1,10 +1,10 @@
 <template>
   <div>
     <div class="pg-head">
-      <h2>文章管理</h2>
+      <h2>Posts</h2>
       <div class="pg-head-actions">
-        <n-button @click="openImport">导入文章</n-button>
-        <n-button type="primary" @click="$router.push('/editor')">新建文章</n-button>
+        <n-button @click="openImport">Import</n-button>
+        <n-button type="primary" @click="$router.push('/editor')">New post</n-button>
       </div>
     </div>
     <n-card class="card">
@@ -12,28 +12,28 @@
     </n-card>
 
     <!-- Import modal -->
-    <n-modal v-model:show="showImport" preset="card" title="导入 Markdown 文章" style="width:520px" :mask-closable="false">
+    <n-modal v-model:show="showImport" preset="card" title="Import a Markdown post" style="width:520px" :mask-closable="false">
       <n-form label-placement="top" size="small">
-        <n-form-item label="选择 Markdown 文件">
+        <n-form-item label="Markdown file">
           <input ref="fileInput" type="file" accept=".md,.markdown,text/markdown" style="display:none" @change="onFilePicked" />
           <n-space align="center">
             <n-button @click="($refs.fileInput as HTMLInputElement).click()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15" style="margin-right:5px;vertical-align:-2px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              {{ pickedFile ? pickedFile.name : '选择 .md 文件' }}
+              {{ pickedFile ? pickedFile.name : 'Choose .md file' }}
             </n-button>
             <n-button v-if="pickedFile" type="primary" :loading="importing" @click="doImport">
-              导入并编辑
+              Import and edit
             </n-button>
           </n-space>
         </n-form-item>
       </n-form>
-      <div class="import-hint">导入后自动存为草稿，可在编辑器中修改后发布</div>
+      <div class="import-hint">Imported posts are saved as drafts for review before publishing.</div>
     </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, h, computed } from 'vue'
+import { onMounted, ref, h } from 'vue'
 import { useRouter } from 'vue-router'
 import { NButton, NTag, NPopconfirm, NModal, NForm, NFormItem, NSpace } from 'naive-ui'
 import { useMessage } from 'naive-ui'
@@ -74,41 +74,41 @@ async function doImport() {
     })
     if (!res.ok) {
       const err = await res.json()
-      throw new Error(err.error || '导入失败')
+      throw new Error(err.error || 'Import failed')
     }
     const data = await res.json()
-    message.success('导入成功，已存为草稿')
+    message.success('Imported as a draft')
     showImport.value = false
     posts.fetchPosts()
     // Jump to editor so user can review and publish
     router.push(`/editor/${data.id}`)
   } catch (e: any) {
-    message.error(e.message || '导入失败')
+    message.error(e.message || 'Import failed')
   } finally {
     importing.value = false
   }
 }
 
 async function del(id: string) {
-  try { await posts.deletePost(id); message.success('已删除') } catch { }
+  try { await posts.deletePost(id); message.success('Deleted') } catch { }
 }
 
 async function pin(id: string, pinned: boolean) {
   try {
     await posts.togglePin(id, !pinned)
-    message.success(pinned ? '已取消置顶' : '已置顶')
+    message.success(pinned ? 'Unpinned' : 'Pinned')
   } catch { }
 }
 
 const cols = [
   { title:'', key:'pinned', width:40, render:(r:any)=>r.pinned ? h('span',{style:{fontSize:'15px'}}, '⭐️') : '' },
-  { title:'标题', key:'title', ellipsis:true },
-  { title:'日期', key:'date', width:130 },
-  { title:'状态', key:'status', width:90, render:(r:any)=>h(NTag,{type:r.status==='publish'?'success':'default',size:'small',bordered:false},{default:()=>r.status==='publish'?'已发布':'草稿'}) },
-  { title:'操作', key:'actions', width:220, render:(r:any)=>h('div',{style:{display:'flex',gap:'6px'}},[
-    h(NButton,{size:'tiny',onClick:()=>pin(r.id, r.pinned)},{default:()=>r.pinned?'取消置顶':'置顶'}),
-    h(NButton,{size:'tiny',onClick:()=>router.push('/editor/'+r.id)},{default:()=>'编辑'}),
-    h(NPopconfirm,{onPositiveClick:()=>del(r.id)},{default:()=>'确定删除？',trigger:()=>h(NButton,{size:'tiny',type:'error'},{default:()=>'删除'})}),
+  { title:'Title', key:'title', ellipsis:true },
+  { title:'Date', key:'date', width:130 },
+  { title:'Status', key:'status', width:90, render:(r:any)=>h(NTag,{type:r.status==='publish'?'success':'default',size:'small',bordered:false},{default:()=>r.status==='publish'?'Published':'Draft'}) },
+  { title:'Actions', key:'actions', width:220, render:(r:any)=>h('div',{style:{display:'flex',gap:'6px'}},[
+    h(NButton,{size:'tiny',onClick:()=>pin(r.id, r.pinned)},{default:()=>r.pinned?'Unpin':'Pin'}),
+    h(NButton,{size:'tiny',onClick:()=>router.push('/editor/'+r.id)},{default:()=>'Edit'}),
+    h(NPopconfirm,{onPositiveClick:()=>del(r.id)},{default:()=>'Delete this item?',trigger:()=>h(NButton,{size:'tiny',type:'error'},{default:()=>'Delete'})}),
   ])},
 ]
 

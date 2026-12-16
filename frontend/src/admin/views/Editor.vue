@@ -2,14 +2,14 @@
   <div class="editor-root">
     <!-- Top bar -->
     <div class="etop">
-      <h2 class="etop-title">{{ isEdit ? '编辑文章' : '新建文章' }}</h2>
+      <h2 class="etop-title">{{ isEdit ? 'Edit post' : 'New post' }}</h2>
       <n-space :size="8">
         <n-button text @click="focusMode = true">
           <template #icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="17" height="17"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></template>
-          专注模式
+          Focus mode
         </n-button>
-        <n-button @click="save('draft')" :loading="saving&&form.status==='draft'">存草稿</n-button>
-        <n-button type="primary" @click="save('publish')" :loading="saving&&form.status==='publish'">发布</n-button>
+        <n-button @click="save('draft')" :loading="saving&&form.status==='draft'">Save draft</n-button>
+        <n-button type="primary" @click="save('publish')" :loading="saving&&form.status==='publish'">Publish</n-button>
       </n-space>
     </div>
 
@@ -17,14 +17,14 @@
     <div class="ebody">
       <div class="emain">
         <div class="ecard">
-          <input class="etitle" v-model="form.title" placeholder="文章标题" />
+          <input class="etitle" v-model="form.title" placeholder="Post title" />
           <div class="emeta">
-            <input class="esub" v-model="form.subtitle" placeholder="副标题（可选）" />
+            <input class="esub" v-model="form.subtitle" placeholder="Subtitle (optional)" />
             <span class="ediv"></span>
-            <n-date-picker v-model:formatted-value="form.date" type="date" size="small" value-format="yyyy-MM-dd" style="width:140px" />
+            <n-date-picker v-model:formatted-value="form.date" type="date" size="small" value-format="yyyy-MM-dd" style="width:132px" />
             <n-radio-group v-model:value="form.status" size="small">
-              <n-radio-button value="draft">草稿</n-radio-button>
-              <n-radio-button value="publish">发布</n-radio-button>
+              <n-radio-button value="draft">Draft</n-radio-button>
+              <n-radio-button value="publish">Publish</n-radio-button>
             </n-radio-group>
           </div>
 
@@ -32,7 +32,7 @@
             <div class="etools">
               <button v-for="b in tools" :key="b.t" class="tbtn" :class="{ on: active(b) }" :title="b.t" @click="run(b)" type="button" v-html="b.i"></button>
               <span class="tgap"></span>
-              <button class="tbtn" title="图片" @click="imgOpen" type="button">
+              <button class="tbtn" title="Image" @click="imgOpen" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
               </button>
             </div>
@@ -42,28 +42,28 @@
       </div>
 
       <div class="eside">
-        <div class="sbox"><div class="slabel">封面</div><n-input v-model:value="form.cover" placeholder="图片 URL" size="small" /><img v-if="form.cover" :src="form.cover" class="simg" /></div>
-        <div class="sbox"><div class="slabel">标签</div><n-select v-model:value="form.tags" multiple filterable tag placeholder="添加标签" size="small" :options="[]" /></div>
-        <div class="sbox"><div class="slabel">摘要</div><n-input v-model:value="form.summary" type="textarea" :rows="3" placeholder="文章摘要..." size="small" /></div>
+        <div class="sbox"><div class="slabel">Cover</div><n-input v-model:value="form.cover" placeholder="Image URL" size="small" /><img v-if="form.cover" :src="form.cover" class="simg" /></div>
+        <div class="sbox"><div class="slabel">Tags</div><n-select v-model:value="form.tags" multiple filterable tag placeholder="Add tags" size="small" :options="[]" /></div>
+        <div class="sbox"><div class="slabel">Summary</div><n-input v-model:value="form.summary" type="textarea" :rows="3" placeholder="Post summary…" size="small" /></div>
       </div>
     </div>
 
     <!-- Focus -->
     <div v-if="focusMode" class="focus">
       <div class="fbar">
-        <span class="flabel">专注写作</span>
+        <span class="flabel">Focus mode</span>
         <n-space :size="8">
-          <n-button @click="save('draft')" :loading="saving&&form.status==='draft'" size="small">存草稿</n-button>
-          <n-button type="primary" @click="save('publish')" :loading="saving&&form.status==='publish'" size="small">发布</n-button>
-          <n-button text size="small" @click="focusMode=false">退出</n-button>
+          <n-button @click="save('draft')" :loading="saving&&form.status==='draft'" size="small">Save draft</n-button>
+          <n-button type="primary" @click="save('publish')" :loading="saving&&form.status==='publish'" size="small">Publish</n-button>
+          <n-button text size="small" @click="focusMode=false">Exit</n-button>
         </n-space>
       </div>
-      <input class="ftitle" v-model="form.title" placeholder="文章标题" />
+      <input class="ftitle" v-model="form.title" placeholder="Post title" />
       <div class="earea farea" v-if="editor">
         <div class="etools">
           <button v-for="b in tools" :key="b.t" class="tbtn" :class="{ on: active(b) }" :title="b.t" @click="run(b)" type="button" v-html="b.i"></button>
           <span class="tgap"></span>
-          <button class="tbtn" title="图片" @click="imgOpen" type="button">
+          <button class="tbtn" title="Image" @click="imgOpen" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           </button>
         </div>
@@ -72,9 +72,9 @@
     </div>
 
     <!-- Image modal -->
-    <n-modal v-model:show="imgShow" preset="card" title="插入图片" style="width:420px">
+    <n-modal v-model:show="imgShow" preset="card" title="Insert image" style="width:420px">
       <n-tabs v-model:value="imgTab" type="segment" size="small">
-        <n-tab-pane name="upload" tab="本地上传">
+        <n-tab-pane name="upload" tab="Upload">
           <n-upload
             :action="uploadUrl"
             :headers="uploadHeaders"
@@ -83,27 +83,29 @@
             accept="image/*"
             response-type="json"
           >
-            <n-button>选择文件</n-button>
+            <n-button>Choose file</n-button>
           </n-upload>
         </n-tab-pane>
         <n-tab-pane name="url" tab="URL">
           <n-input v-model:value="imgUrl" placeholder="https://..." @keyup.enter="imgInsert" />
         </n-tab-pane>
       </n-tabs>
-      <template #footer><n-space><n-button @click="imgShow=false">取消</n-button><n-button v-if="imgTab==='url'" type="primary" @click="imgInsert">插入</n-button></n-space></template>
+      <template #footer><n-space><n-button @click="imgShow=false">Cancel</n-button><n-button v-if="imgTab==='url'" type="primary" @click="imgInsert">Insert</n-button></n-space></template>
     </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
+import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import Placeholder from '@tiptap/extension-placeholder'
+import api from '../api'
 import { usePostsStore } from '../stores/posts'
 
 const props = defineProps<{ id?: string }>()
@@ -113,6 +115,7 @@ const message = useMessage()
 const isEdit = computed(() => !!props.id)
 const saving = ref(false)
 const focusMode = ref(false)
+let contentEdited = false
 
 const form = reactive({
   title:'', subtitle:'', content:'', tags:[] as string[],
@@ -121,18 +124,21 @@ const form = reactive({
 })
 
 const editor = useEditor({
-  extensions: [StarterKit,Image.configure({inline:false}),Placeholder.configure({placeholder:'开始写作…'})],
+  extensions: [StarterKit,Image.configure({inline:false}),Placeholder.configure({placeholder:'Start writing…'})],
   content:'',
-  onUpdate:({editor:ed})=>{ form.content = ed.getHTML() },
+  onUpdate: ({ editor }) => {
+    contentEdited = true
+    form.content = editor.getHTML()
+  },
   editorProps: {
     handlePaste: (_view, event) => {
       const text = event.clipboardData?.getData('text/plain') || ''
-      const imgMatch = text.match(/!\[.*?\]\((https?:\/\/\S+)\)/)
+      const imgMatch = text.trim().match(/^!\[[^\]]*\]\((https?:\/\/\S+)\)$/)
       if (imgMatch) {
         editor.value?.chain().focus().setImage({ src: imgMatch[1] }).run()
         return true
       }
-      const urlMatch = text.match(/^(https?:\/\/\S+\.(?:png|jpg|jpeg|gif|webp|svg))$/im)
+      const urlMatch = text.match(/^(https?:\/\/\S+\.(?:png|jpg|jpeg|gif|webp|svg))$/i)
       if (urlMatch) {
         editor.value?.chain().focus().setImage({ src: urlMatch[1] }).run()
         return true
@@ -145,8 +151,9 @@ const editor = useEditor({
         for (const f of files) {
           if (f.type.startsWith('image/')) {
             const fd = new FormData(); fd.append('file', f)
-            fetch('/api/upload', { method:'POST', body:fd, headers:{ Authorization: `Bearer ${localStorage.getItem('admin_token')||''}` } })
-              .then(r => r.json()).then(d => { editor.value?.chain().focus().setImage({ src: d.url }).run() })
+            api.post('/upload', fd)
+              .then(({ data }) => editor.value?.chain().focus().setImage({ src: data.url }).run())
+              .catch(() => { /* API interceptor displays the upload error */ })
           }
         }
         return true
@@ -156,27 +163,25 @@ const editor = useEditor({
   },
 })
 
-watch(()=>form.content, v=>{ if(editor.value&&editor.value.getHTML()!==v) editor.value.commands.setContent(v) })
-
 const svg = (d:string)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16">${d}</svg>`
 
 const tools = [
-  { t:'粗体',     i:svg('<path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6zM6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/>'),           fn:(e:any)=>e.chain().focus().toggleBold().run(),            on:(e:any)=>e.isActive('bold') },
-  { t:'斜体',     i:svg('<line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/>'), fn:(e:any)=>e.chain().focus().toggleItalic().run(),          on:(e:any)=>e.isActive('italic') },
-  { t:'删除线',   i:svg('<path d="M17.3 4.9c-2.3-.6-4.4-1-6.2-.9-2.7 0-5.3.7-5.3 3.6 0 3.6 6.2 3.6 6.2 6.4 0 2.5-2.9 3.3-5.5 3L4.8 17"/><line x1="3" y1="12" x2="21" y2="12"/>'), fn:(e:any)=>e.chain().focus().toggleStrike().run(), on:(e:any)=>e.isActive('strike') },
+  { t:'Bold',     i:svg('<path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6zM6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/>'),           fn:(e:any)=>e.chain().focus().toggleBold().run(),            on:(e:any)=>e.isActive('bold') },
+  { t:'Italic',     i:svg('<line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/>'), fn:(e:any)=>e.chain().focus().toggleItalic().run(),          on:(e:any)=>e.isActive('italic') },
+  { t:'Strikethrough',   i:svg('<path d="M17.3 4.9c-2.3-.6-4.4-1-6.2-.9-2.7 0-5.3.7-5.3 3.6 0 3.6 6.2 3.6 6.2 6.4 0 2.5-2.9 3.3-5.5 3L4.8 17"/><line x1="3" y1="12" x2="21" y2="12"/>'), fn:(e:any)=>e.chain().focus().toggleStrike().run(), on:(e:any)=>e.isActive('strike') },
   {},
-  { t:'标题1',    i:svg('<path d="M4 12h8M4 18V6m8 12V6m5 12.5V7l-3 2"/>'),               fn:(e:any)=>e.chain().focus().toggleHeading({level:1}).run(), on:(e:any)=>e.isActive('heading',{level:1}) },
-  { t:'标题2',    i:svg('<path d="M4 12h8M4 18V6m8 12V6m5 12.5v-7l-5 5"/>'),               fn:(e:any)=>e.chain().focus().toggleHeading({level:2}).run(), on:(e:any)=>e.isActive('heading',{level:2}) },
+  { t:'Heading 1',    i:svg('<path d="M4 12h8M4 18V6m8 12V6m5 12.5V7l-3 2"/>'),               fn:(e:any)=>e.chain().focus().toggleHeading({level:1}).run(), on:(e:any)=>e.isActive('heading',{level:1}) },
+  { t:'Heading 2',    i:svg('<path d="M4 12h8M4 18V6m8 12V6m5 12.5v-7l-5 5"/>'),               fn:(e:any)=>e.chain().focus().toggleHeading({level:2}).run(), on:(e:any)=>e.isActive('heading',{level:2}) },
   {},
-  { t:'引用',     i:svg('<path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2-2-2H4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2v3c0 1 0 1 1 1zm12 0c3 0 7-1 7-8V5c0-1.25-.757-2-2-2h-4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/>'), fn:(e:any)=>e.chain().focus().toggleBlockquote().run(), on:(e:any)=>e.isActive('blockquote') },
-  { t:'无序列表', i:svg('<circle cx="6" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/>'), fn:(e:any)=>e.chain().focus().toggleBulletList().run(), on:(e:any)=>e.isActive('bulletList') },
-  { t:'有序列表', i:svg('<line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/><path d="M4 16v-4l.5.5M6 4v4H4"/>'), fn:(e:any)=>e.chain().focus().toggleOrderedList().run(), on:(e:any)=>e.isActive('orderedList') },
-  { t:'代码',     i:svg('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>'),    fn:(e:any)=>e.chain().focus().toggleCodeBlock().run(),         on:(e:any)=>e.isActive('codeBlock') },
-  { t:'链接',     i:svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'), fn:(e:any)=>{const u=prompt('链接地址:');if(u)e.chain().focus().setLink({href:u}).run()}, on:(e:any)=>e.isActive('link') },
+  { t:'Quote',     i:svg('<path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2-2-2H4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2v3c0 1 0 1 1 1zm12 0c3 0 7-1 7-8V5c0-1.25-.757-2-2-2h-4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/>'), fn:(e:any)=>e.chain().focus().toggleBlockquote().run(), on:(e:any)=>e.isActive('blockquote') },
+  { t:'Bullet list', i:svg('<circle cx="6" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/>'), fn:(e:any)=>e.chain().focus().toggleBulletList().run(), on:(e:any)=>e.isActive('bulletList') },
+  { t:'Numbered list', i:svg('<line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/><path d="M4 16v-4l.5.5M6 4v4H4"/>'), fn:(e:any)=>e.chain().focus().toggleOrderedList().run(), on:(e:any)=>e.isActive('orderedList') },
+  { t:'Code block',     i:svg('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>'),    fn:(e:any)=>e.chain().focus().toggleCodeBlock().run(),         on:(e:any)=>e.isActive('codeBlock') },
+  { t:'URL',     i:svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'), fn:(e:any)=>{const u=prompt('Link URL');if(u)e.chain().focus().setLink({href:u}).run()}, on:(e:any)=>e.isActive('link') },
   {},
-  { t:'分隔线',   i:svg('<line x1="4" y1="12" x2="20" y2="12"/><polyline points="8 8 4 12 8 16"/><polyline points="16 8 20 12 16 16"/>'), fn:(e:any)=>e.chain().focus().setHorizontalRule().run(), on:()=>false },
-  { t:'撤销',     i:svg('<polyline points="1 10 10 10 10 1"/><path d="M10 10c0-5 4.5-9 10-9"/>'),         fn:(e:any)=>e.chain().focus().undo().run(),                   on:()=>false },
-  { t:'重做',     i:svg('<polyline points="23 10 14 10 14 1"/><path d="M14 10c0-5-4.5-9-10-9"/>'),       fn:(e:any)=>e.chain().focus().redo().run(),                   on:()=>false },
+  { t:'Divider',   i:svg('<line x1="4" y1="12" x2="20" y2="12"/><polyline points="8 8 4 12 8 16"/><polyline points="16 8 20 12 16 16"/>'), fn:(e:any)=>e.chain().focus().setHorizontalRule().run(), on:()=>false },
+  { t:'Undo',     i:svg('<polyline points="1 10 10 10 10 1"/><path d="M10 10c0-5 4.5-9 10-9"/>'),         fn:(e:any)=>e.chain().focus().undo().run(),                   on:()=>false },
+  { t:'Redo',     i:svg('<polyline points="23 10 14 10 14 1"/><path d="M14 10c0-5-4.5-9-10-9"/>'),       fn:(e:any)=>e.chain().focus().redo().run(),                   on:()=>false },
 ]
 
 function active(b:any) { return b.on && editor.value ? b.on(editor.value) : false }
@@ -189,7 +194,11 @@ function imgOpen(){ imgUrl.value=''; imgTab.value='upload'; imgShow.value=true }
 function imgInsert(){ if(imgUrl.value&&editor.value){ editor.value.chain().focus().setImage({src:imgUrl.value}).run(); imgShow.value=false } }
 function imgUploaded({ event }: any) {
   // Naive UI passes the XHR event; response is on event.target
-  const data = event?.target?.response
+  const response = event?.target?.response
+  let data = response
+  if (typeof response === 'string') {
+    try { data = JSON.parse(response) } catch { message.error('Invalid response from image upload'); return }
+  }
   if (data?.url && editor.value) {
     editor.value.chain().focus().setImage({ src: data.url }).run()
     imgShow.value = false
@@ -197,12 +206,18 @@ function imgUploaded({ event }: any) {
 }
 
 async function save(status:'publish'|'draft') {
-  if(!form.title.trim()){ message.warning('请输入文章标题'); return }
+  if(!form.title.trim()){ message.warning('Enter a post title'); return }
+  if (saving.value || posts.loading) return
   saving.value=true; form.status=status
   try {
-    const p={title:form.title.trim(),content:form.content,tags:form.tags,cover:form.cover,status:form.status,date:form.date,subtitle:form.subtitle,summary:form.summary}
-    if(isEdit.value&&props.id){ await posts.updatePost(props.id,p); message.success('已更新') }
-    else { await posts.createPost(p); message.success('已创建') }
+    // Leave the original Markdown on disk when only editing metadata.
+    const p = {
+      title: form.title.trim(), tags: form.tags, cover: form.cover, status,
+      date: form.date, subtitle: form.subtitle, summary: form.summary,
+      ...(!isEdit.value || contentEdited ? { content: form.content } : {}),
+    }
+    if(isEdit.value&&props.id){ await posts.updatePost(props.id,p); message.success('Updated') }
+    else { await posts.createPost(p); message.success('Created') }
     router.push('/posts')
   }catch{}finally{saving.value=false}
 }
@@ -210,12 +225,12 @@ async function save(status:'publish'|'draft') {
 onMounted(async()=>{
   if(props.id){ const p=await posts.fetchPost(props.id)
     if(p){
-      form.title=p.title;form.tags=p.meta.tags||[];form.cover=p.meta.cover||'';form.status=p.status;form.date=p.meta.date||p.date;form.subtitle=p.meta.subtitle||'';form.summary=p.meta.summary||''
+      form.title=p.title;form.tags=p.meta.tags||[];form.cover=p.meta.cover||'';form.status=p.meta.status;form.date=p.meta.date||form.date;form.subtitle=p.meta.subtitle||'';form.summary=p.meta.summary||''
       // Convert markdown to HTML for TipTap rendering
       const content = p.content || ''
-      const html = content.trim().startsWith('<') ? content : marked.parse(content, { breaks: true, gfm: true }) as string
-      form.content = html
-      if(editor.value) editor.value.commands.setContent(html)
+      const rendered = content.trim().startsWith('<') ? content : marked.parse(content, { breaks: true, gfm: true }) as string
+      const html = DOMPurify.sanitize(rendered, { USE_PROFILES: { html: true } })
+      editor.value?.commands.setContent(html, { emitUpdate: false })
     }
   }
 })
@@ -225,20 +240,20 @@ onBeforeUnmount(()=>editor.value?.destroy())
 
 <style scoped>
 .editor-root { display: flex; flex-direction: column; height: calc(100vh - 100px); }
-.etop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-shrink: 0; }
+.etop { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-shrink: 0; }
 .etop-title { font-size: 17px; font-weight: 600; margin: 0; color: #1a1a1a; }
 .ebody { flex: 1; display: flex; gap: 16px; min-height: 0; }
 .emain { flex: 1; min-width: 0; }
 .ecard { background: #fff; border: 1px solid rgba(0,0,0,0.05); border-radius: 10px; padding: 20px 24px; display: flex; flex-direction: column; height: 100%; }
 .etitle { border: none; outline: none; font-size: 26px; font-weight: 700; color: #1a1a1a; font-family: inherit; width: 100%; margin-bottom: 6px; }
 .etitle::placeholder { color: #ccc; }
-.emeta { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-.esub { border: none; outline: none; font-size: 14px; color: #888; font-family: inherit; flex: 1; }
+.emeta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.esub { min-width: min(100%, 150px); border: none; outline: none; font-size: 14px; color: #888; font-family: inherit; flex: 1; }
 .esub::placeholder { color: #ccc; }
 .ediv { width: 1px; height: 16px; background: rgba(0,0,0,0.08); margin: 0 2px; }
 
 .earea { flex: 1; display: flex; flex-direction: column; border: 1px solid rgba(0,0,0,0.06); border-radius: 6px; overflow: hidden; min-height: 0; }
-.etools { display: flex; align-items: center; gap: 1px; padding: 4px 8px; background: #fafafa; border-bottom: 1px solid rgba(0,0,0,0.04); flex-shrink: 0; }
+.etools { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; padding: 4px 8px; background: #fafafa; border-bottom: 1px solid rgba(0,0,0,0.04); flex-shrink: 0; }
 .tbtn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; border: none; border-radius: 4px; background: none; cursor: pointer; color: #999; }
 .tbtn:hover { background: rgba(0,0,0,0.04); color: #333; }
 .tbtn.on { background: rgba(0,0,0,0.06); color: #111; }
@@ -272,4 +287,22 @@ onBeforeUnmount(()=>editor.value?.destroy())
 .farea { margin: 0 64px; flex: 1; border-top: 1px solid rgba(0,0,0,0.04); }
 .farea .econtent :deep(.ProseMirror) { font-size: 18px; line-height: 1.9; max-width: 800px; }
 .farea .econtent { padding: 28px 0; }
+
+@media (max-width: 1080px) {
+  .editor-root { height: auto; min-height: calc(100dvh - 100px); }
+  .ebody { flex-direction: column; }
+  .ecard { min-height: 60dvh; }
+  .eside { width: 100%; flex-direction: row; flex-wrap: wrap; }
+  .sbox { flex: 1 1 160px; min-width: 0; }
+}
+@media (max-width: 760px) {
+  .etop-title, .ediv, .flabel { display: none; }
+  .ecard { padding: 14px 10px; }
+  .esub { flex-basis: 100%; }
+  .emeta { column-gap: 6px; }
+  .etitle { font-size: 22px; }
+  .ftitle { padding: 14px 16px; font-size: 24px; }
+  .fbar { padding: 0 12px; }
+  .farea { margin: 0 12px; }
+}
 </style>

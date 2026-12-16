@@ -1,20 +1,20 @@
 <template>
   <div>
-    <h2 class="pg-title">仪表盘</h2>
+    <h2 class="pg-title">Dashboard</h2>
     <div class="stat-row">
-      <div class="stat"><span class="stat-n">{{ posts.posts.length }}</span><span class="stat-l">文章总数</span></div>
-      <div class="stat"><span class="stat-n">{{ posts.publishedPosts.length }}</span><span class="stat-l">已发布</span></div>
-      <div class="stat"><span class="stat-n">{{ posts.draftPosts.length }}</span><span class="stat-l">草稿</span></div>
+      <div class="stat"><span class="stat-n">{{ posts.posts.length }}</span><span class="stat-l">Total posts</span></div>
+      <div class="stat"><span class="stat-n">{{ posts.publishedPosts.length }}</span><span class="stat-l">Published</span></div>
+      <div class="stat"><span class="stat-n">{{ posts.draftPosts.length }}</span><span class="stat-l">Drafts</span></div>
     </div>
 
-    <n-card title="快捷操作" class="card">
+    <n-card title="Quick actions" class="card">
       <n-space>
-        <n-button type="primary" @click="$router.push('/editor')">新建文章</n-button>
-        <n-button @click="$router.push('/posts')">管理文章</n-button>
+        <n-button type="primary" @click="$router.push('/editor')">New post</n-button>
+        <n-button @click="$router.push('/posts')">Manage posts</n-button>
       </n-space>
     </n-card>
 
-    <n-card v-if="posts.posts.length" title="最近文章" class="card">
+    <n-card v-if="posts.posts.length" title="Recent posts" class="card">
       <n-data-table :columns="cols" :data="recent" :bordered="false" size="small" />
     </n-card>
   </div>
@@ -29,9 +29,9 @@ const posts = usePostsStore()
 const recent = computed(() => posts.posts.slice(0, 5))
 
 const cols = [
-  { title:'标题', key:'title' },
-  { title:'日期', key:'date', width:140 },
-  { title:'状态', key:'status', width:100, render: (r:any) => h(NTag, { type: r.status==='publish'?'success':'default', size:'small', bordered:false }, { default:()=> r.status==='publish'?'已发布':'草稿' }) },
+  { title:'Title', key:'title' },
+  { title:'Date', key:'date', width:140 },
+  { title:'Status', key:'status', width:100, render: (r:any) => h(NTag, { type: r.status==='publish'?'success':'default', size:'small', bordered:false }, { default:()=> r.status==='publish'?'Published':'Draft' }) },
 ]
 
 onMounted(() => posts.fetchPosts())

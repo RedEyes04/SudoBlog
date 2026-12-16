@@ -10,6 +10,15 @@ export default defineConfig({
       resolvers: [NaiveUiResolver()],
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/prosemirror-')) return 'prosemirror'
+        },
+      },
+    },
+  },
   server: {
     fs: {
       deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/data/*.json', '**/src/content/posts/**'],
