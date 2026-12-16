@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import nodemailer from 'nodemailer'
@@ -44,7 +45,6 @@ async function sendNotificationEmail(applicant: { name: string; url: string; des
     port: smtp.port,
     secure: smtp.secure,
     auth: { user: smtp.user, pass: smtp.pass },
-    tls: { rejectUnauthorized: false },
   })
 
   const appUrl = applicant.url
@@ -54,17 +54,13 @@ async function sendNotificationEmail(applicant: { name: string; url: string; des
     from: smtp.from,
     to: smtp.to,
     subject: `[${siteTitle}] 新的友链申请：${applicant.name}`,
-    html: [
-      '<div style="font-family:sans-serif;max-width:500px;margin:0 auto">',
-      `<h2 style="color:#1a1a1a">新的友链申请</h2>`,
-      '<table style="border-collapse:collapse;width:100%">',
-      `<tr><td style="padding:8px;border-bottom:1px solid #eee;color:#666">名称</td><td style="padding:8px;border-bottom:1px solid #eee">${applicant.name}</td></tr>`,
-      `<tr><td style="padding:8px;border-bottom:1px solid #eee;color:#666">链接</td><td style="padding:8px;border-bottom:1px solid #eee"><a href="${appUrl}">${appUrl}</a></td></tr>`,
-      applicant.description ? `<tr><td style="padding:8px;border-bottom:1px solid #eee;color:#666">描述</td><td style="padding:8px;border-bottom:1px solid #eee">${applicant.description}</td></tr>` : '',
-      '</table>',
-      '<p style="color:#999;font-size:13px;margin-top:16px">请前往后台审核该申请。</p>',
-      '</div>',
-    ].join(''),
+    text: [
+      '新的友链申请',
+      '名称：' + applicant.name,
+      '链接：' + appUrl,
+      '描述：' + applicant.description,
+      '请前往后台审核该申请。',
+    ].join('\n'),
   })
 }
 
@@ -114,14 +110,15 @@ router.post('/apply', (req, res) => {
 
     // Basic URL validation
     try {
-      new URL(url)
+      if (!['https:', 'http:'].includes(new URL(url).protocol)) throw new Error('Invalid protocol')
     } catch {
       res.status(400).json({ error: 'Invalid URL format' })
       return
     }
 
     const friends = readFriends()
-    const id = slugify(name)
+    const slug = slugify(name)
+    const id = friends.some(f => f.id === slug) ? randomUUID() : slug
 
     const record: FriendRecord = {
       id,
@@ -159,7 +156,8 @@ router.post('/', authMiddleware, (req, res) => {
     }
 
     const friends = readFriends()
-    const id = slugify(name)
+    const slug = slugify(name)
+    const id = friends.some(f => f.id === slug) ? randomUUID() : slug
 
     const record: FriendRecord = {
       id,
@@ -241,7 +239,7 @@ router.post('/test-mail', authMiddleware, async (_req, res) => {
     const config = readConfig()
     const smtp = config.smtp
     if (!smtp || !smtp.host) {
-      res.status(400).json({ error: 'SMTP 未配置，请先在系统设置中配置邮件服务器' })
+      res.status(400).json({ error: 'Configure an SMTP server in Settings first.' })
       return
     }
 
@@ -250,7 +248,6 @@ router.post('/test-mail', authMiddleware, async (_req, res) => {
       port: smtp.port,
       secure: smtp.secure,
       auth: { user: smtp.user, pass: smtp.pass },
-      tls: { rejectUnauthorized: false },
     })
 
     await transporter.sendMail({
@@ -260,10 +257,10 @@ router.post('/test-mail', authMiddleware, async (_req, res) => {
       html: '<p>这是一封来自 SudoBlog 的测试邮件。如果你收到此邮件，说明 SMTP 配置正确 ✅</p>',
     })
 
-    res.json({ success: true, message: '测试邮件已发送' })
+    res.json({ success: true, message: 'Test email sent' })
   } catch (err) {
     console.error('Test mail failed:', err)
-    res.status(500).json({ error: `发送失败：${err instanceof Error ? err.message : '未知错误'}` })
+    res.status(500).json({ error: `Could not send email — ${err instanceof Error ? err.message : 'Unknown error'}` })
   }
 })
 

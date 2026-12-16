@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { authMiddleware } from '../middleware/auth.js'
@@ -55,8 +56,9 @@ router.post('/', authMiddleware, (req, res) => {
     }
 
     const projects = readProjects()
-    const id = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '')
+    const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '')
 
+    const id = !slug || projects.some(p => p.id === slug) ? randomUUID() : slug
     const project: ProjectRecord = {
       id,
       name: name.trim(),

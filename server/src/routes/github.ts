@@ -1,122 +1,59 @@
 import { Router } from 'express'
 
 const router = Router()
+const DAY = 86_400_000
+const CACHE_TTL = 60 * 60 * 1000
 
-interface CacheEntry {
-  data: { contributions: number[][]; totalContributions: number }
-  timestamp: number
+// GitHub exposes intensity on each calendar cell and the yearly total in its heading.
+// Use UTC for calendar arithmetic so DST and the server's timezone cannot shift days.
+export function parseContributions(html: string) {
+  const heading = html.match(/<h2\b[^>]*id="js-contribution-activity-description"[^>]*>\s*([\d,]+|No)\s+contributions?\b/i)
+  const days = new Map<number, number>()
+  for (const [cell] of html.matchAll(/<td\b[^>]*\bdata-date="[^"]+"[^>]*>/gi)) {
+    const date = cell.match(/\bdata-date="(\d{4}-\d{2}-\d{2})"/)?.[1]
+    const level = cell.match(/\bdata-level="([0-4])"/)?.[1]
+    if (date && level && Number.isFinite(Date.parse(date))) days.set(Date.parse(date), Number(level))
+  }
+  if (!heading || !days.size) throw new Error('Unrecognized GitHub calendar')
+  const first = Math.min(...days.keys())
+  const start = first - new Date(first).getUTCDay() * DAY
+  const weeks = Math.floor((Math.max(...days.keys()) - start) / DAY / 7) + 1
+  if (weeks > 54) throw new Error('Unexpected calendar range')
+  const contributions = Array.from({ length: 7 }, (_, day) =>
+    Array.from({ length: weeks }, (_, week) => days.get(start + (7 * week + day) * DAY) ?? 0))
+  return {
+    contributions,
+    totalContributions: Number(heading[1].replace(/,/g, '')) || 0,
+    startDate: new Date(start).toISOString().slice(0, 10),
+  }
 }
 
-const cache = new Map<string, CacheEntry>()
-const CACHE_TTL = 60 * 60 * 1000 // 1 hour
+const cache = new Map<string, { data: ReturnType<typeof parseContributions>, timestamp: number }>()
 
-/**
- * Fetch GitHub contribution data for a username.
- * Uses GitHub's public contributions endpoint (no auth required).
- * Returns a 52-week × 7-day grid matching the GitHub contribution graph layout.
- */
-async function fetchGitHubContributions(username: string): Promise<{
-  contributions: number[][]
-  totalContributions: number
-}> {
-  // Fetch GitHub's profile contributions page
-  // We parse the embedded contribution data from the HTML
-  const profileResp = await fetch(`https://github.com/users/${username}/contributions`)
-  if (!profileResp.ok) {
-    throw new Error(`GitHub user "${username}" not found or rate limited`)
-  }
-
-  const html = await profileResp.text()
-
-  // Extract the contributions data from GitHub's embedded data
-  // The contributions graph renders from <rect> elements with data-date and data-count attributes
-  const rectPattern = /data-date="(\d{4}-\d{2}-\d{2})"[^>]*data-count="(\d+)"[^>]*data-level="(\d+)"/g
-  const contributionsByDate = new Map<string, { count: number; level: number }>()
-
-  let match: RegExpExecArray | null
-  while ((match = rectPattern.exec(html)) !== null) {
-    contributionsByDate.set(match[1], {
-      count: parseInt(match[2], 10),
-      level: parseInt(match[3], 10),
-    })
-  }
-
-  if (contributionsByDate.size === 0) {
-    // Data not found in regex — generate empty grid
-    return generateEmptyGrid()
-  }
-
-  // Build 52-week × 7-day grid
-  // Find the date range: last 52 weeks ending on today or last Sunday
-  const today = new Date()
-  // End date = today
-  const endDate = new Date(today)
-  endDate.setDate(endDate.getDate())
-
-  // Start = 52 weeks back from today
-  const startDate = new Date(endDate)
-  startDate.setDate(startDate.getDate() - 52 * 7 + 1)
-  // Align start to Sunday
-  const startDay = startDate.getDay()
-  startDate.setDate(startDate.getDate() - startDay)
-
-  // Build grid: [dayOfWeek (0=Sun..6=Sat)][weekIndex]
-  const weeks = 53 // up to 53 columns in a year
-  const contributions: number[][] = Array.from({ length: 7 }, () => new Array(weeks).fill(0))
-  let totalContributions = 0
-
-  const current = new Date(startDate)
-  for (let w = 0; w < weeks; w++) {
-    for (let d = 0; d < 7; d++) {
-      const dateStr = current.toISOString().slice(0, 10)
-      const entry = contributionsByDate.get(dateStr)
-      if (entry) {
-        contributions[d][w] = entry.level > 0 ? entry.count : 0
-        totalContributions += entry.count
-      }
-      // Only increment date if we're not past today
-      current.setDate(current.getDate() + 1)
-    }
-  }
-
-  return { contributions, totalContributions }
-}
-
-function generateEmptyGrid(): { contributions: number[][]; totalContributions: number } {
-  const weeks = 53
-  const contributions: number[][] = Array.from({ length: 7 }, () => new Array(weeks).fill(0))
-  return { contributions, totalContributions: 0 }
-}
-
-/** GET /api/github/contributions?username=xxx */
 router.get('/contributions', async (req, res) => {
+  const username = typeof req.query.username === 'string' ? req.query.username.trim().toLowerCase() : ''
+  if (!/^[a-z0-9][a-z0-9-]{0,38}$/.test(username)) {
+    res.status(400).json({ error: 'Invalid GitHub username' })
+    return
+  }
+  const cached = cache.get(username)
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    res.json(cached.data)
+    return
+  }
   try {
-    const username = (req.query.username as string)?.trim()
-    if (!username) {
-      res.status(400).json({ error: 'Missing username parameter' })
-      return
-    }
-
-    // Check cache
-    const cached = cache.get(username)
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-      res.json(cached.data)
-      return
-    }
-
-    const data = await fetchGitHubContributions(username)
-
-    // Update cache
+    const response = await fetch('https://github.com/users/' + username + '/contributions', {
+      headers: { 'Accept-Language': 'en' },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!response.ok) throw new Error('GitHub returned ' + response.status)
+    const data = parseContributions(await response.text())
+    if (cache.size >= 100) cache.delete(cache.keys().next().value!)
     cache.set(username, { data, timestamp: Date.now() })
-
     res.json(data)
   } catch (err) {
     console.error('Error fetching GitHub contributions:', err)
-    res.status(500).json({
-      error: 'Failed to fetch GitHub contributions',
-      contributions: generateEmptyGrid().contributions,
-      totalContributions: 0,
-    })
+    res.status(502).json({ error: 'Failed to fetch GitHub contributions' })
   }
 })
 
