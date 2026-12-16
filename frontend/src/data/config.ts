@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { SiteConfig, AdminConfig } from '../types'
+import type { AboutData, SiteConfig, AdminConfig } from '../types'
 import { githubUsername } from './projects'
 
 /**
@@ -19,7 +19,7 @@ export const siteConfig = ref<SiteConfig>({
   githubUsername: '',
 })
 
-export const aboutData = ref({
+export const aboutData = ref<AboutData>({
   avatar: '',
   name: '',
   bio: '',
@@ -46,6 +46,7 @@ export async function loadConfig(): Promise<void> {
         avatar: data.site.avatar || '',
         name: data.site.name || '',
         bio: data.site.bio || '',
+        bioEn: data.site.bioEn || '',
         beian: data.site.beian || '',
         twikooEnvId: data.site.twikooEnvId || '',
         githubUsername: data.site.githubUsername || '',
@@ -61,6 +62,7 @@ export async function loadConfig(): Promise<void> {
       avatar: siteConfig.value.avatar,
       name: siteConfig.value.name,
       bio: siteConfig.value.bio,
+      bioEn: siteConfig.value.bioEn,
     }
 
     if (data.asciiBanner) {

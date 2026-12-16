@@ -9,6 +9,7 @@ export interface SiteSettings {
   avatar: string
   name: string
   bio: string
+  bioEn?: string
   beian: string
   twikooEnvId?: string
   githubUsername?: string

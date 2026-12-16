@@ -11,6 +11,10 @@
             <n-gi><n-form-item label="Avatar"><n-input v-model:value="form.site.avatar" /></n-form-item></n-gi>
           </n-grid>
           <n-form-item label="Bio"><n-input v-model:value="form.site.bio" type="textarea" :rows="3" /></n-form-item>
+          <n-form-item label="English bio (optional)">
+            <n-input v-model:value="form.site.bioEn" type="textarea" :rows="3"
+              placeholder="Shown first on the About page. Leave blank to use your original bio." />
+          </n-form-item>
           <n-grid :cols="2" :x-gap="16">
             <n-gi><n-form-item label="ICP filing number"><n-input v-model:value="form.site.beian" /></n-form-item></n-gi>
             <n-gi><n-form-item label="GitHub username"><n-input v-model:value="form.site.githubUsername" placeholder="GitHub username" /></n-form-item></n-gi>
@@ -49,7 +53,7 @@ const message = useMessage()
 const saving = ref(false)
 
 const form = reactive({
-  site: { name: '', avatar: '', bio: '', beian: '', twikooEnvId: '', githubUsername: '' },
+  site: { name: '', avatar: '', bio: '', bioEn: '', beian: '', twikooEnvId: '', githubUsername: '' },
   asciiBanner: '',
 })
 
@@ -82,6 +86,7 @@ onMounted(async () => {
   form.site.name = store.config.site.name
   form.site.avatar = store.config.site.avatar
   form.site.bio = store.config.site.bio
+  form.site.bioEn = store.config.site.bioEn || ''
   form.site.beian = store.config.site.beian
   form.site.twikooEnvId = store.config.site.twikooEnvId || ''
   form.site.githubUsername = store.config.site.githubUsername || ''

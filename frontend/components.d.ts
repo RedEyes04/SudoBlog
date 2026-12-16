@@ -10,6 +10,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     AboutView: typeof import('./src/components/output/AboutView.vue')['default']
     CommandIcon: typeof import('./src/components/output/CommandIcon.vue')['default']
+    DeskScene: typeof import('./src/components/DeskScene.vue')['default']
     FriendsList: typeof import('./src/components/output/FriendsList.vue')['default']
     HelpOutput: typeof import('./src/components/output/HelpOutput.vue')['default']
     NBadge: typeof import('naive-ui')['NBadge']

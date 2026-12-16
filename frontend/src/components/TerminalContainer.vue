@@ -109,10 +109,10 @@ function moveSelection(direction: 'up' | 'down') {
     <div v-if="loading" class="loading" role="status">Loading…</div>
     <template v-else>
       <div class="stage">
-        <NightScene :paused="paused || fullscreen" />
-        <main v-if="fullscreen" :key="currentPost?.slug || mode" class="fullscreen-content">
+        <NightScene v-if="mode !== 'about'" :paused="paused || fullscreen" />
+        <main v-if="fullscreen" :key="currentPost?.slug || mode" class="fullscreen-content" :class="{ studio: mode === 'about' }">
           <PostDetail v-if="currentPost" :post="currentPost" :twikoo-env-id="siteConfig.twikooEnvId" />
-          <AboutView v-else-if="mode === 'about'" :about="aboutData" :twikoo-env-id="siteConfig.twikooEnvId" />
+          <AboutView v-else-if="mode === 'about'" :about="aboutData" :paused="paused" :twikoo-env-id="siteConfig.twikooEnvId" />
           <FriendsList v-else-if="mode === 'friends'" :friends="friends" :twikoo-env-id="siteConfig.twikooEnvId" />
           <ProjectsView v-else :projects="projects" :twikoo-env-id="siteConfig.twikooEnvId" />
         </main>
@@ -171,6 +171,11 @@ function moveSelection(direction: 'up' | 'down') {
 .fullscreen .night-scene { opacity: .075; }
 .terminal-body, .fullscreen-content { flex: 1; overflow: auto; min-height: 0; }
 .fullscreen-content { padding-top: 2rem; animation: arrive .38s ease-out; }
+.studio {
+  background:
+    radial-gradient(ellipse at 78% 23%, #28235366, transparent 53%),
+    radial-gradient(ellipse at 6% 40%, #102b474d, transparent 47%);
+}
 .terminal-body {
   display: flex;
   flex-direction: column;

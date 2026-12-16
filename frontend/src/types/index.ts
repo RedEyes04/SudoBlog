@@ -39,6 +39,7 @@ export interface SiteConfig {
   hostname: string
   avatar: string
   bio: string
+  bioEn?: string
   name: string
   beian?: string
   twikooEnvId?: string
@@ -54,6 +55,7 @@ export interface AboutData {
   avatar: string
   name: string
   bio: string
+  bioEn?: string
 }
 
 export type TerminalMode = 'home' | 'posts-list' | 'post-detail' | 'about' | 'friends' | 'projects'
