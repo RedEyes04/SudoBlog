@@ -35,8 +35,10 @@ Vue 3 + Express, no database — posts are Markdown files, config is JSON. Desig
 | Command | Description |
 |------|------|
 | `help` | Show all available commands |
-| `ls` | List current directory (root shows posts/, about.md, friends.md) |
+| `ls` | List current directory (root shows posts/, projects/, about.md, friends.md, projects.md) |
 | `cd posts` | Enter the posts directory and browse |
+| `search <term>` | Search post titles, subtitles, summaries, slugs and tags |
+| `project` / `cd projects` | Browse projects and GitHub contributions |
 | `cd ..` | Go back to parent directory |
 | `vim <slug>` | Open a post by its slug |
 | `vim about.md` | View the about page |
@@ -78,10 +80,10 @@ Type `admin` (default; configurable in `data/config.json`) in the terminal. The 
 
 ## Getting Started
 
-Requires Node.js 18+.
+Requires Node.js 20.19+.
 
 ```bash
-git clone https://github.com/REDEYES/SudoBlog.git
+git clone https://github.com/RedEyes04/SudoBlog.git
 cd SudoBlog
 
 # Server
@@ -106,6 +108,12 @@ A single Vue application serves both blog and admin — `main.ts` checks the URL
 
 ---
 
+## Tests and runtime data
+
+Run `npm test` at the repository root after installing both sets of dependencies. It runs isolated API tests and frontend type checks. Compile the backend with `npm --prefix server run build`.
+
+Visitors can only read published posts. Admin requests include a bearer token for drafts. The frontend reads data through the API. Back up the Git-ignored `data/credentials.json` and `data/smtp.json` privately. Saving legacy settings moves inline SMTP settings to the private file. Set a random `JWT_SECRET` in production. A missing or placeholder secret generates a per-process key, invalidating sessions on restart.
+
 ## Build
 
 ```bash
@@ -116,7 +124,6 @@ npm run build        # Output to frontend/dist/
 # Build output:
 # frontend/dist/
 #   ├── index.html          # Blog entry
-#   ├── admin/index.html    # Admin entry
 #   ├── images/             # Static images
 #   └── assets/             # JS/CSS bundles
 ```
@@ -125,7 +132,7 @@ For production:
 1. Serve static files with Nginx or a CDN
 2. Run the server with PM2 or systemd
 3. Proxy `/api` and `/images` to backend `localhost:3456`
-4. Route `/admin` to `dist/admin/index.html`
+4. Serve `dist/index.html` as the SPA fallback for admin routes.
 
 ---
 
@@ -151,12 +158,15 @@ JWT authentication. Protected endpoints require a Bearer token.
 ```
 POST   /api/auth/login           Log in
 PUT    /api/auth/credentials      Change credentials
+POST   /api/posts/import          Import Markdown (admin defaults to draft)
 GET    /api/posts                 List posts
 POST   /api/posts                 Create post
 GET    /api/posts/:id             Get post
 PUT    /api/posts/:id             Update post
 DELETE /api/posts/:id             Delete post
 POST   /api/upload                Upload image
+GET    /api/projects              Projects
+GET    /api/github/contributions  Contribution calendar (username parameter)
 GET    /api/images                List images (with usage info)
 DELETE /api/images/:filename      Delete image
 POST   /api/images/batch-delete   Batch delete
@@ -165,6 +175,7 @@ POST   /api/friends               Add friend
 POST   /api/friends/apply         Submit application
 PUT    /api/friends/:id           Review
 DELETE /api/friends/:id           Remove
+GET    /api/config/admin          Admin settings, excluding passwords (requires authentication)
 GET    /api/config                Site config
 PUT    /api/config                Update config
 POST   /api/config/ascii          Generate ASCII art

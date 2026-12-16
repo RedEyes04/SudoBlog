@@ -2,6 +2,7 @@
   "name": "sudoblog",
   "private": true,
   "scripts": {
+    "test": "npm --prefix server test && npm --prefix frontend run typecheck",
     "dev:server": "cd server && npm run dev",
     "dev": "cd frontend && npm run dev",
     "build": "cd frontend && npm run build",

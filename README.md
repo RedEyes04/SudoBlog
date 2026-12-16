@@ -35,8 +35,10 @@ Vue 3 + Express，无数据库 —— 文章存 Markdown，配置存 JSON。设�
 | 命令 | 说明 |
 |------|------|
 | `help` | 显示所有可用命令 |
-| `ls` | 列出当前目录内容（根目录显示 posts/、about.md、friends.md） |
+| `ls` | 列出当前目录内容（根目录显示 posts/、projects/、about.md、friends.md、projects.md） |
 | `cd posts` | 进入文章目录，浏览文章列表 |
+| `search <关键词>` | 搜索标题、副标题、摘要、文件名和标签，如 `search Hexo` |
+| `project` / `cd projects` | 查看项目与 GitHub 贡献日历 |
 | `cd ..` | 返回上一级目录 |
 | `vim <slug>` | 通过文章 slug 打开文章（如 `vim 01-getting-started-vue3`） |
 | `vim <编号>` | 通过列表编号打开文章（如 `vim 1` 打开第一篇） |
@@ -50,7 +52,7 @@ Vue 3 + Express，无数据库 —— 文章存 Markdown，配置存 JSON。设�
 | `echo <text>` | 输出一段文本 |
 | `admin` | 跳转到后台管理（命令可在配置中修改） |
 
-支持 Tab 补全和上下箭头翻阅历史命令，带打字机逐字渲染效果。置顶文章在列表右侧显示 ⭐️ 图标。
+支持点击命令、Tab 补全和上下箭头翻阅历史。在文章列表中可直接输入编号打开文章，浏览器前进和后退会恢复对应页面。置顶文章在列表右侧显示 ⭐️ 图标。
 
 ### 进入后台
 
@@ -79,16 +81,16 @@ Vue 3 + Express，无数据库 —— 文章存 Markdown，配置存 JSON。设�
 - **系统设置** — 站点标题、主机名、邮件服务器、管理员凭据、后台访问路径
 - **主题设置** — ASCII 横幅编辑器、个人信息、Twikoo 评论地址
 
-全部配置通过后台界面修改，自动持久化到 `data/config.json`。
+站点设置保存在 `data/config.json`，邮件和管理员凭据单独存储。
 
 ---
 
 ## 快速开始
 
-需要 Node.js 18+。
+需要 Node.js 20.19+。
 
 ```bash
-git clone https://github.com/REDEYES/SudoBlog.git
+git clone https://github.com/RedEyes04/SudoBlog.git
 cd SudoBlog
 
 # 后端
@@ -113,6 +115,14 @@ npm run dev                                 # localhost:5173
 
 ---
 
+## 测试和运行时数据
+
+安装前后端依赖后，在仓库根目录运行 `npm test`，执行隔离的接口测试和前端类型检查。用 `npm run build` 构建前端，`npm --prefix server run build` 编译后端。
+
+文章和配置通过 API 加载，前端构建无需复制运行时数据。访客只能读取已发布的文章，后台携带有效的 Bearer 令牌才能读取草稿。管理员凭据和邮件设置分别存放在 `data/credentials.json` 和 `data/smtp.json`，均由 Git 忽略。旧配置中的 SMTP 字段在后台保存时自动拆出。部署或迁移时请单独备份这些文件，避免将整个 data 目录作为静态资源公开。
+
+生产环境请配置随机的 `JWT_SECRET`。留空或使用示例值时，服务每次启动都会生成新密钥，旧会话随之失效。
+
 ## 构建部署
 
 ### 本地构建
@@ -128,9 +138,9 @@ npm run build        # 输出到 frontend/dist/
 ```bash
 docker build -t sudoblog .
 docker run -d -p 3456:3456 \
-  -v $(pwd)/posts:/app/posts \
-  -v $(pwd)/data:/app/data \
-  -v $(pwd)/public/images:/app/public/images \
+  -v $(pwd)/posts:/posts \
+  -v $(pwd)/data:/data \
+  -v $(pwd)/public/images:/public/images \
   sudoblog
 ```
 
@@ -178,12 +188,15 @@ docker compose up -d
 ```
 POST   /api/auth/login           登录
 PUT    /api/auth/credentials      修改密码
+POST   /api/posts/import          导入 Markdown（后台默认存草稿）
 GET    /api/posts                 文章列表
 POST   /api/posts                 创建文章
 GET    /api/posts/:id             文章详情
 PUT    /api/posts/:id             更新文章
 DELETE /api/posts/:id             删除文章
 POST   /api/upload                上传图片
+GET    /api/projects              项目列表
+GET    /api/github/contributions  贡献日历（参数 username）
 GET    /api/images                图片列表（含使用情况）
 DELETE /api/images/:filename      删除图片
 POST   /api/images/batch-delete   批量删除图片
@@ -194,6 +207,7 @@ POST   /api/friends/apply         申请友链（公开）
 POST   /api/friends/test-mail     测试邮件发送
 PUT    /api/friends/:id           审核/更新友链
 DELETE /api/friends/:id           删除友链
+GET    /api/config/admin          后台配置（需认证，密码不回传）
 GET    /api/config                站点配置（公开）
 PUT    /api/config                更新配置
 POST   /api/config/ascii          生成 ASCII 字

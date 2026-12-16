@@ -1,0 +1,127 @@
+import { test, before, after, mock } from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import express from 'express'
+import bcrypt from 'bcryptjs'
+import { parseContributions } from './src/routes/github.ts'
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sudoblog-test-'))
+const data = path.join(root, 'data')
+const images = path.join(root, 'public', 'images')
+let server, base, auth
+
+function request(route, method = 'GET', body, headers = {}) {
+  const form = body instanceof FormData
+  return fetch(base + route, {
+    method,
+    headers: form ? headers : { 'Content-Type': 'application/json', ...headers },
+    body: form ? body : JSON.stringify(body),
+  })
+}
+
+before(async () => {
+  for (const folder of ['server', 'data', 'public/images']) fs.mkdirSync(path.join(root, folder), { recursive: true })
+  mock.method(process, 'cwd', () => path.join(root, 'server'))
+  process.env.POSTS_DIR = path.join(root, 'posts')
+  fs.writeFileSync(path.join(data, 'credentials.json'), JSON.stringify({
+    username: 'test', passwordHash: bcrypt.hashSync('test-password', 4),
+  }))
+  fs.writeFileSync(path.join(data, 'config.json'), JSON.stringify({
+    site: { title: 'Demo', avatar: '/images/avatar.jpg' }, smtp: { host: 'mail.local', pass: 'private' },
+  }))
+  const app = express()
+  app.use(express.json())
+  for (const route of ['auth', 'config', 'posts', 'images', 'projects']) {
+    app.use('/' + route, (await import('./src/routes/' + route + '.ts')).default)
+  }
+  server = app.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  base = 'http://127.0.0.1:' + server.address().port
+  const login = await request('/auth/login', 'POST', { username: 'test', password: 'test-password' })
+  assert.equal(login.status, 200)
+  auth = { Authorization: 'Bearer ' + (await login.json()).token }
+})
+
+after(() => {
+  server?.close()
+  mock.restoreAll()
+  if (path.dirname(root) === os.tmpdir() && path.basename(root).startsWith('sudoblog-test-')) {
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+  }
+})
+
+test('public config omits SMTP and saving an empty password preserves the stored secret', async () => {
+  assert.equal((await (await request('/config')).json()).smtp, undefined)
+  assert.equal((await request('/config/admin')).status, 401)
+  const admin = await (await request('/config/admin', 'GET', undefined, auth)).json()
+  assert.equal(admin.smtp.host, 'mail.local')
+  assert.equal(admin.smtp.pass, '')
+  const saved = await request('/config', 'PUT', { smtp: { pass: '', port: 465 } }, auth)
+  assert.equal((await saved.json()).smtp.pass, '')
+  assert.equal(JSON.parse(fs.readFileSync(path.join(data, 'config.json'))).smtp, undefined)
+  assert.equal(JSON.parse(fs.readFileSync(path.join(data, 'smtp.json'))).pass, 'private')
+  const reloaded = await (await request('/config/admin', 'GET', undefined, auth)).json()
+  assert.equal(reloaded.smtp.port, 465)
+  assert.equal(reloaded.smtp.pass, '')
+})
+
+test('import honors draft override and preserves anchors, code and published metadata', async () => {
+  const content = 'C# and [link](https://example.org/#part)\n\n## Title\n\n    echo "# #"\n'
+  const upload = new FormData()
+  upload.set('file', new Blob(['---\ntitle: Import\nstatus: publish\n---\n' + content]), 'import.md')
+  upload.set('status', 'draft')
+  const result = await request('/posts/import', 'POST', upload, auth)
+  assert.equal(result.status, 201)
+  assert.equal((await result.json()).status, 'draft')
+  assert.equal((await request('/posts/import')).status, 404)
+  assert.ok(!(await (await request('/posts')).json()).some(p => p.id === 'import'))
+  assert.ok((await (await request('/posts', 'GET', undefined, auth)).json()).some(p => p.id === 'import'))
+  const detail = await (await request('/posts/import', 'GET', undefined, auth)).json()
+  assert.equal(detail.content, content)
+  const saved = await request('/posts/import', 'PUT', { status: 'publish', pinned: true }, auth)
+  assert.equal(saved.status, 200)
+  assert.equal((await (await request('/posts/import')).json()).meta.pinned, true)
+})
+
+test('creation uses the editor date and pin', async () => {
+  const created = await request('/posts', 'POST', { title: 'Date', date: '2021-01-01', pinned: true }, auth)
+  assert.equal(created.status, 201)
+  const post = await (await request('/posts/date', 'GET', undefined, auth)).json()
+  assert.equal(post.meta.date, '2021-01-01')
+  assert.equal(post.meta.pinned, true)
+})
+
+test('Chinese project names get unique IDs and cleanup protects site images', async () => {
+  const ids = new Set()
+  for (const name of ['项目一', '项目二']) {
+    const res = await request('/projects', 'POST', {
+      name, description: name, image: '/images/project.png', link: 'https://example.org',
+    }, auth)
+    const { id } = await res.json()
+    assert.ok(id)
+    ids.add(id)
+  }
+  assert.equal(ids.size, 2)
+  fs.writeFileSync(path.join(data, 'friends.json'), '[{"avatar":"/images/friend.jpg"}]')
+  for (const file of ['project.png', 'avatar.jpg', 'friend.jpg', 'unused.png']) fs.writeFileSync(path.join(images, file), '')
+  const cleanup = await request('/images/cleanup-unused', 'POST', {}, auth)
+  assert.deepEqual((await cleanup.json()).deleted, ['unused.png'])
+  assert.equal(fs.readdirSync(images).length, 3)
+})
+
+test('calendar uses real activity levels and fails on unexpected markup', () => {
+  const result = parseContributions('<h2 id="js-contribution-activity-description">1,234 contributions</h2>' +
+    '<td data-date="2025-12-14" data-level="0"></td><td data-level="3" data-date="2025-12-15"></td>')
+  assert.equal(result.totalContributions, 1234)
+  assert.equal(result.contributions[1][0], 3)
+  assert.throws(() => parseContributions('<html></html>'))
+})
+
+test('password-only change keeps the username', async () => {
+  const changed = await request('/auth/credentials', 'PUT', { newPassword: 'new-test-password' }, auth)
+  assert.equal(changed.status, 200)
+  assert.equal((await request('/auth/login', 'POST', { username: 'test', password: 'new-test-password' })).status, 200)
+})
