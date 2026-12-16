@@ -32,7 +32,16 @@ export interface SmtpConfig {
   to: string
 }
 
+interface GearItem { category:string; link:string; name:string; specs:string; notes:string; image:string }
+export function validGear(value: unknown): value is GearItem[] {
+  return Array.isArray(value) && value.every(item => item &&
+    ['electronics','sports','dev','other'].includes(item.category) &&
+    ['name','specs','notes','image','link'].every(k => typeof item[k] === 'string') &&
+    item.name.trim() && (!item.link || /^https?:\/\//i.test(item.link)) && (!item.image || /^(https?:\/\/|\/images\/)/i.test(item.image)))
+}
+
 interface ConfigData {
+  gear?: GearItem[]
   site: SiteConfig
   asciiBanner: string
   admin?: { path?: string; command?: string }
@@ -84,8 +93,8 @@ function writeConfig({ smtp, ...config }: ConfigData): void {
 /** GET /api/config — Public: return site configuration */
 router.get('/', (_req, res) => {
   try {
-    const { site, asciiBanner, admin } = readSiteConfig()
-    res.json({ site, asciiBanner, admin })
+    const { site, asciiBanner, admin, gear = [] } = readSiteConfig()
+    res.json({ site, asciiBanner, admin, gear })
   } catch (err) {
     console.error('Error reading config:', err)
     res.status(500).json({ error: 'Failed to read config' })
@@ -105,6 +114,10 @@ router.put('/', authMiddleware, (req, res) => {
   try {
     const config = readConfig()
 
+    if (req.body.gear !== undefined) {
+      if (!validGear(req.body.gear)) return res.status(400).json({error:'Invalid gear data'})
+      config.gear = req.body.gear
+    }
     // Merge site fields
     if (req.body.site) {
       config.site = { ...config.site, ...req.body.site }

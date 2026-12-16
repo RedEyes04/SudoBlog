@@ -235,3 +235,17 @@ test('project pins sort first, survive edits and preserve original order when cl
   await request(route,'PUT',{pinned:false},auth)
   assert.deepEqual(await list(),order)
 })
+
+test('gear is public, writable only by admin and restored with the content backup',async()=>{
+  const gear = [{category:'sports',name:'Runner',specs:'Green',notes:'Lightweight',image:'https://example.org/image.webp',link:'https://example.org/product'}]
+  assert.equal((await request('/config','PUT',{gear})).status,401)
+  assert.equal((await request('/config','PUT',{gear},auth)).status,200)
+  const backup = await (await request('/archive','GET',undefined,auth)).json()
+  assert.deepEqual(backup.gear,gear)
+  const invalid = [{...gear[0],link:'javascript:void(0)'}]
+  assert.equal((await request('/config','PUT',{gear:invalid},auth)).status,400)
+  assert.equal((await request('/archive','POST',{...backup,gear:invalid},auth)).status,400)
+  await request('/config','PUT',{gear:[]},auth)
+  assert.equal((await request('/archive','POST',backup,auth)).status,200)
+  assert.deepEqual((await (await request('/config')).json()).gear,gear)
+})

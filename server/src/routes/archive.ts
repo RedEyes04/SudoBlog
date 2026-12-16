@@ -1,3 +1,4 @@
+import { validGear } from './config.js'
 import express, { Router } from 'express'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -46,7 +47,7 @@ const publicSite = (site: Record<string,unknown>) => Object.fromEntries(keys.fil
 router.get('/', (_req,res) => {
   const settings = read(config, {})
   res.attachment('sudoblog-' + new Date().toISOString().slice(0,10) + '.json').json({
-    format: 'sudoblog/1', site: publicSite(settings.site || {title:'SudoBlog'}), asciiBanner: settings.asciiBanner || '',
+    format: 'sudoblog/1', gear: settings.gear || [], site: publicSite(settings.site || {title:'SudoBlog'}), asciiBanner: settings.asciiBanner || '',
     friends: read(path.join(data,'friends.json'), []), projects: read(path.join(data,'projects.json'), []),
     posts: entries(postsDir(), markdown), images: entries(images, image),
   })
@@ -60,6 +61,10 @@ router.post('/', express.json({limit:'100mb'}), (req,res) => {
   try {
     if (b.format !== 'sudoblog/1' || typeof b.site?.title !== 'string' || typeof b.asciiBanner !== 'string') throw Error()
     const current = read(config, {})
+    if (b.gear !== undefined) {
+      if (!validGear(b.gear)) throw Error()
+      current.gear = b.gear
+    }
     changes.set(config, Buffer.from(JSON.stringify({ ...current, site: publicSite(b.site), asciiBanner:b.asciiBanner },null,2)))
     for (const key of ['friends','projects']) {
       const ids = new Set<string>()
