@@ -257,13 +257,40 @@ export function useTerminal() {
     if (next !== 'post-detail' && next !== 'posts-list') query.value = ''
   })
 
+  async function refreshLibrary() {
+    if (loading.value) return
+    const id = navigation
+    await loadPosts()
+    if (navigation !== id || mode.value !== 'posts-list' || postsError.value) return
+    if (query.value) {
+      try {
+        const found = await searchPosts(query.value)
+        if (navigation !== id) return
+        matches.value = found
+      } catch { return }
+    }
+    selected.value = Math.min(selected.value,Math.max(0,results.value.length - 1))
+    for (const entry of history.value) {
+      if (entry.type === 'posts') entry.posts = results.value
+    }
+  }
+  function onStorage(event: StorageEvent) {
+    if (event.key === 'sudo-pin-updated') void refreshLibrary()
+  }
+
   onMounted(async () => {
+    window.addEventListener('storage',onStorage)
+    window.addEventListener('focus',refreshLibrary)
     await Promise.all([loadPosts(), loadFriends(), loadProjects()])
     window.addEventListener('hashchange', restore)
     await restore()
     loading.value = false
   })
-  onUnmounted(() => window.removeEventListener('hashchange', restore))
+  onUnmounted(() => {
+    window.removeEventListener('storage',onStorage)
+    window.removeEventListener('focus',refreshLibrary)
+    window.removeEventListener('hashchange', restore)
+  })
 
   return {
     history, command, mode, cwd, selected, results, currentPost, tabHints, loading,

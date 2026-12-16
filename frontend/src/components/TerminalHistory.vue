@@ -17,7 +17,7 @@ defineEmits<{ run: [cmd: string], open: [slug: string], search: [] }>()
     <WelcomeBanner v-else-if="entry.type === 'banner'" :banner="asciiBanner" :config="siteConfig" />
     <HelpOutput v-else-if="entry.type === 'help'" :compact="i === 1 && history[0]?.type === 'banner'" @run="$emit('run', $event)" @search="$emit('search')" />
     <PostsList v-else-if="entry.posts" :posts="entry.posts" :selected-index="selected"
-      :query="entry.query" @open="$emit('open', $event)" />
+      :query="entry.query" @run="$emit('run',$event)" @open="$emit('open', $event)" />
   </div>
 </template>
 

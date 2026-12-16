@@ -159,6 +159,8 @@ function moveSelection(direction: 'up' | 'down') {
 </template>
 
 <style scoped>
+.terminal-shell:has(.posts-list) .transcript{width:min(100%,68rem);margin-inline:auto}
+.terminal-shell:has(.posts-list) .night-scene{opacity:.13}
 .terminal-shell[data-light=day] .studio{background-color:#10243b}
 .terminal-shell[data-light=dusk] .studio{background-color:#21182b}
 .terminal-shell[data-light=dawn] .studio{background-color:#221e39}
