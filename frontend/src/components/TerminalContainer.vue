@@ -25,7 +25,7 @@ const {
 const terminal = ref<HTMLElement>()
 const input = ref<InstanceType<typeof TerminalInput>>()
 const fullscreen = computed(() => mode.value !== 'home' && mode.value !== 'posts-list')
-const illustrated = computed(() => ['about','friends','guestbook'].includes(mode.value))
+const illustrated = computed(() => ['about','friends','projects','guestbook'].includes(mode.value))
 const active = computed(() => mode.value === 'post-detail' ? 'posts-list' : mode.value)
 const landing = computed(() => mode.value === 'home' && history.value[0]?.type === 'banner')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')

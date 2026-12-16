@@ -53,6 +53,7 @@ export function useTerminal() {
       if (replace) window.history.replaceState(null, '', url)
       else window.history.pushState(null, '', url)
     }
+    if (next === 'projects' && !loading.value) void loadProjects()
     if (next !== 'post-detail') void record()
     if (next === 'lost') award('lost')
     history.value = []
@@ -261,6 +262,7 @@ export function useTerminal() {
 
   async function refreshLibrary() {
     if (loading.value) return
+    if (mode.value === 'projects') void loadProjects()
     const id = navigation
     await loadPosts()
     if (navigation !== id || mode.value !== 'posts-list' || postsError.value) return
@@ -277,6 +279,7 @@ export function useTerminal() {
     }
   }
   function onStorage(event: StorageEvent) {
+    if (event.key === 'sudo-projects-updated') void loadProjects()
     if (event.key === 'sudo-pin-updated') void refreshLibrary()
   }
 

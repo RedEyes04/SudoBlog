@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PixelLab from '../PixelLab.vue'
 import { useComments } from '../../composables/useComments'
 import { onMounted, ref, computed } from 'vue'
 import type { Project } from '../../types'
@@ -10,6 +11,17 @@ const props = defineProps<{
 }>()
 
 const visible = ref(false)
+const repos = ref<Record<string,{stars:number,language:string}>>({})
+async function repoInfo(project:Project) {
+  const name = project.githubRepo
+  if (!name || !/^[\w-]+\/[\w.-]+$/.test(name)) return
+  try {
+    const response = await fetch('https://api.github.com/repos/'+name,{signal:AbortSignal.timeout(7000)})
+    if (!response.ok) return
+    const info = await response.json()
+    repos.value[name] = {stars:info.stargazers_count,language:info.language}
+  } catch { /* Keep the saved repository details */ }
+}
 const failedImages = ref(new Set<string>())
 
 // ── Global GitHub heatmap ──
@@ -22,6 +34,7 @@ const contribUsername = ref('')
 
 onMounted(() => {
   requestAnimationFrame(() => { visible.value = true })
+  props.projects.forEach(repoInfo)
   if (githubUsername.value) {
     fetchContributions(githubUsername.value)
   }
@@ -86,18 +99,16 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
   <div class="projects-page" :class="{ visible }">
     <div class="projects-content">
 
-      <div class="header">Projects</div>
+      <PixelLab :count="projects.length" :profile="githubUsername" :total="totalContributions" />
 
-      <div v-if="projects.length === 0" class="empty-state">
-        <p>No projects yet.</p>
-      </div>
-
-      <!-- Project rows: text left, image right with blur -->
-      <div v-for="project in projects" :key="project.id || project.name" class="project-row">
+      <h2 v-if="projects.length" class="pin-heading" :class="{ ordinary: !projects[0].pinned }">{{ projects[0].pinned ? '★ Pinned projects' : 'All projects' }}</h2>
+      <div v-for="(project,index) in projects" :key="project.id || project.name" class="project-row" :class="{ featured:project.pinned }">
+        <h2 v-if="!project.pinned && projects[index-1]?.pinned" class="pin-heading">Other projects</h2>
         <a :href="project.link" target="_blank" rel="noopener" class="row-inner">
           <!-- Text content (left) -->
           <div class="row-info">
-            <span class="project-name">{{ project.name }}</span>
+            <span class="project-name"><mark v-if="project.pinned">★ PINNED</mark>{{ project.name }}</span>
+            <small v-if="project.githubRepo" class="repo">{{project.githubRepo}} · ★ {{repos[project.githubRepo]?.stars ?? project.stars ?? '—'}} {{repos[project.githubRepo]?.language || project.language}}</small>
             <p class="project-desc">{{ project.description }}</p>
             <div class="tech-tags">
               <span v-for="t in project.tech" :key="t" class="tag">{{ t }}</span>
@@ -116,6 +127,7 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
 
       <!-- Global GitHub heatmap -->
       <div class="heatmap-section">
+        <h2>GitHub activity</h2>
         <div v-if="!githubUsername && !contribUsername" class="heatmap-placeholder">
           <p>No GitHub profile connected.</p>
         </div>
@@ -135,7 +147,7 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
             <div class="heatmap-grid-wrapper">
               <div class="month-row">
                 <span class="day-label-spacer" />
-                <div class="month-labels" :style="{ gridTemplateColumns: 'repeat(' + contributions[0]?.length + ', 12px)' }">
+                <div class="month-labels" :style="{ gridTemplateColumns: 'repeat(' + contributions[0]?.length + ', minmax(0,1fr))' }">
                   <span
                     v-for="m in monthLabels"
                     :key="m.col"
@@ -187,6 +199,10 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
 </template>
 
 <style scoped>
+.repo{color:var(--yellow)}
+h2{font-size:1.1em;margin-bottom:1rem;color:var(--green)}
+@media(max-width:600px){.projects-page.visible{padding:1rem}}
+
 /* ── Page entrance ── */
 .projects-page {
   height: 100%;
@@ -205,25 +221,6 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
   margin: 0 auto;
   padding-bottom: 2rem;
 }
-
-/* ── Header ── */
-.header {
-  color: var(--green);
-  font-weight: bold;
-  margin-bottom: 1.8rem;
-  font-size: 1.2em;
-  text-align: center;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 3rem 1rem;
-  color: var(--gray);
-  border: 1px dashed var(--dark-gray);
-  border-radius: 4px;
-}
-
-.muted { color: var(--dark-gray); font-size: 0.85em; }
 
 /* ── Project row ── */
 .project-row {
@@ -359,8 +356,7 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
 }
 
 .heatmap-grid-wrapper {
-  display: inline-block;
-  min-width: fit-content;
+  display: block;
 }
 
 .month-row {
@@ -375,12 +371,15 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
 }
 
 .month-labels {
+  flex:1;
+  min-width:0;
   display: grid;
   gap: 3px;
   font-size: 0.65em;
   color: #acbad0;
 }
 
+.month-label:last-child{display:none}
 .month-label {
   grid-row: 1;
   font-family: var(--font);
@@ -408,6 +407,8 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
 }
 
 .heatmap-grid {
+  flex:1;
+  min-width:0;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -418,6 +419,8 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
   gap: 3px;
 }
 
+.heatmap-row .cell{flex:1;width:auto}
+@media(max-width:650px){.heatmap-row,.month-labels{gap:1px}.month-label:nth-child(even){visibility:hidden}.heatmap-row .cell{border-radius:0}}
 .cell {
   width: 12px;
   height: 12px;
@@ -470,4 +473,11 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
   .projects-page { padding: 1rem; }
   .row-image { width: 100px; min-width: 100px; }
 }
+.pin-heading {display:flex;align-items:center;gap:1em;margin:1.8rem 0 1rem;letter-spacing:.06em}
+h2.pin-heading {color:#ffda88}
+.project-row h2.pin-heading, h2.pin-heading.ordinary {color:var(--gray)}
+.pin-heading::after {content:'';height:1px;flex:1;background:linear-gradient(90deg,currentColor,transparent);opacity:.45}
+.featured .row-inner {border-color:#b78a54;box-shadow:inset 4px 0 #ffd984;background:linear-gradient(110deg,#382735,#14182e)}
+.featured .row-inner:hover,.featured .row-inner:focus-visible {border-color:#ffe6a4;box-shadow:inset 4px 0 #ffe499,0 5px 25px #ffb75218}
+mark {display:inline-block;background:#ffda88;color:#311c29;font:bold 12px/1.6 var(--font);padding:1px 7px;margin-right:.8em;letter-spacing:.07em;border-radius:3px}
 </style>

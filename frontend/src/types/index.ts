@@ -12,6 +12,7 @@ export interface Post {
 }
 
 export interface Project {
+  pinned?: boolean
   id?: string
   name: string
   description: string

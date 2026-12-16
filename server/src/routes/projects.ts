@@ -12,6 +12,7 @@ function dataPath(): string {
 
 interface ProjectRecord {
   id: string
+  pinned?: boolean
   name: string
   description: string
   tech: string[]
@@ -38,7 +39,7 @@ function writeProjects(projects: ProjectRecord[]): void {
 router.get('/', (_req, res) => {
   try {
     const projects = readProjects()
-    res.json(projects)
+    res.json(projects.sort((a,b) => Number(b.pinned === true) - Number(a.pinned === true)))
   } catch (err) {
     console.error('Error reading projects:', err)
     res.status(500).json({ error: 'Failed to read projects' })
@@ -61,6 +62,7 @@ router.post('/', authMiddleware, (req, res) => {
     const id = !slug || projects.some(p => p.id === slug) ? randomUUID() : slug
     const project: ProjectRecord = {
       id,
+      pinned: req.body.pinned === true,
       name: name.trim(),
       description: description.trim(),
       tech: Array.isArray(tech) ? tech : (tech ? tech.split(',').map((t: string) => t.trim()) : []),
@@ -95,6 +97,7 @@ router.put('/:id', authMiddleware, (req, res) => {
 
     projects[index] = {
       ...existing,
+      pinned: typeof req.body.pinned === 'boolean' ? req.body.pinned : existing.pinned === true,
       name: name?.trim() || existing.name,
       description: description?.trim() || existing.description,
       tech: Array.isArray(tech) ? tech : (tech ? tech.split(',').map((t: string) => t.trim()) : existing.tech),

@@ -10,6 +10,9 @@ export function switchLanguage() {
 }
 
 const translations: Record<string,string> = {
+  "All projects appear on the Projects page automatically. Pinning only changes their order and highlight.": "所有项目保存后都会自动展示在项目页。置顶仅用于优先排序和高亮。",
+  "Pin to the top of Projects": "置顶到项目页顶部",
+  "View projects": "查看前台项目页",
   "Pinned posts appear first in the public library once published.": "已发布的置顶文章会显示在前台文章列表最上方。",
   "View library": "查看前台文章列表",
   " unused images": " 张未使用的图片",

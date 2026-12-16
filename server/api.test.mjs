@@ -216,3 +216,22 @@ test('generated banner can be applied alone and cleared without modifying site f
     assert.deepEqual(after.site,before.site)
   }
 })
+
+test('project pins sort first, survive edits and preserve original order when cleared', async () => {
+  const list = async () => (await (await request('/projects')).json()).map(p => p.id)
+  const {id} = await (await request('/projects','POST',{
+    name:'Pin demo', description:'Example', link:'https://example.org', pinned:true
+  },auth)).json()
+  const route = '/projects/'+id
+  assert.equal((await list())[0],id)
+  assert.equal((await request(route,'PUT',{pinned:false})).status,401)
+  const edited = await request(route,'PUT',{name:'Edited'},auth)
+  assert.equal((await edited.json()).pinned,true)
+  await request(route,'PUT',{pinned:false},auth)
+  const order = await list()
+  assert.equal(order.at(-1),id)
+  await request(route,'PUT',{pinned:true},auth)
+  assert.equal((await list())[0],id)
+  await request(route,'PUT',{pinned:false},auth)
+  assert.deepEqual(await list(),order)
+})

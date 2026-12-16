@@ -46,6 +46,7 @@ declare module 'vue' {
     NTag: typeof import('naive-ui')['NTag']
     NUpload: typeof import('naive-ui')['NUpload']
     PixelCat: typeof import('./src/components/PixelCat.vue')['default']
+    PixelLab: typeof import('./src/components/PixelLab.vue')['default']
     PostDetail: typeof import('./src/components/output/PostDetail.vue')['default']
     PostsList: typeof import('./src/components/output/PostsList.vue')['default']
     ProjectsView: typeof import('./src/components/output/ProjectsView.vue')['default']
