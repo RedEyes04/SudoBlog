@@ -18,6 +18,14 @@ const primary = [
   ['search', 'search', 'Find a post'],
 ]
 const extra = [
+  ['weather','Change the sky'],
+  ['music','Cassette player'],
+  ['cat','Pet, feed or sleep'],
+  ['passport','Travel stamps'],
+  ['achievements','Your badges'],
+  ['random','Surprise article'],
+  ['history','Session history'],
+  ['neofetch','System info'],
   ['vim 1', 'Read the first post'],
   ['ls', 'List files'],
   ['cd ..', 'Go up one level'],
@@ -51,7 +59,7 @@ const extra = [
     <div class="keys">
       <span><kbd>Tab</kbd> Complete</span>
       <span><kbd>↑</kbd><kbd>↓</kbd> History</span>
-      <span><kbd>Ctrl</kbd> + <kbd>L</kbd> Clear</span>
+      <span><kbd>Ctrl</kbd> + <kbd>K</kbd> Search</span>
     </div>
   </section>
 </template>

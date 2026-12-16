@@ -58,7 +58,7 @@ export interface AboutData {
   bioEn?: string
 }
 
-export type TerminalMode = 'home' | 'posts-list' | 'post-detail' | 'about' | 'friends' | 'projects'
+export type TerminalMode = 'home' | 'posts-list' | 'post-detail' | 'about' | 'friends' | 'projects' | 'lost'
 
 export interface HistoryEntry {
   id: number

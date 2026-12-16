@@ -44,6 +44,7 @@ declare module 'vue' {
     NTabs: typeof import('naive-ui')['NTabs']
     NTag: typeof import('naive-ui')['NTag']
     NUpload: typeof import('naive-ui')['NUpload']
+    PixelCat: typeof import('./src/components/PixelCat.vue')['default']
     PostDetail: typeof import('./src/components/output/PostDetail.vue')['default']
     PostsList: typeof import('./src/components/output/PostsList.vue')['default']
     ProjectsView: typeof import('./src/components/output/ProjectsView.vue')['default']
@@ -54,6 +55,8 @@ declare module 'vue' {
     TerminalInput: typeof import('./src/components/TerminalInput.vue')['default']
     TerminalNav: typeof import('./src/components/TerminalNav.vue')['default']
     TerminalPrompt: typeof import('./src/components/TerminalPrompt.vue')['default']
+    WeatherLayer: typeof import('./src/components/WeatherLayer.vue')['default']
     WelcomeBanner: typeof import('./src/components/output/WelcomeBanner.vue')['default']
+    WorldDock: typeof import('./src/components/WorldDock.vue')['default']
   }
 }

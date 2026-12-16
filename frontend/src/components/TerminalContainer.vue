@@ -7,6 +7,10 @@ import { projects } from '../data/projects'
 import TerminalHistory from './TerminalHistory.vue'
 import TerminalInput from './TerminalInput.vue'
 import TerminalNav from './TerminalNav.vue'
+import { hour, award, panel, light } from '../composables/world'
+import WeatherLayer from './WeatherLayer.vue'
+import WorldDock from './WorldDock.vue'
+import PixelCat from './PixelCat.vue'
 import NightScene from './NightScene.vue'
 import PostDetail from './output/PostDetail.vue'
 import AboutView from './output/AboutView.vue'
@@ -21,6 +25,7 @@ const {
 const terminal = ref<HTMLElement>()
 const input = ref<InstanceType<typeof TerminalInput>>()
 const fullscreen = computed(() => mode.value !== 'home' && mode.value !== 'posts-list')
+const illustrated = computed(() => ['about'].includes(mode.value))
 const active = computed(() => mode.value === 'post-detail' ? 'posts-list' : mode.value)
 const landing = computed(() => mode.value === 'home' && history.value[0]?.type === 'banner')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -32,6 +37,8 @@ let introTimer: number | undefined
 
 function updateClock() {
   const now = new Date()
+  hour.value = now.getHours()
+  if (hour.value < 5) award('owl')
   clock.value = now.toTimeString().slice(0, 5)
   minuteTimer = window.setTimeout(updateClock, (60 - now.getSeconds()) * 1000)
 }
@@ -86,9 +93,7 @@ function run(cmd: string) {
 }
 
 function startSearch() {
-  command.value = 'search '
-  tabHints.value = []
-  input.value?.focusInput()
+  panel.value = 'search'
 }
 
 function scrollToSelection() {
@@ -104,16 +109,23 @@ function moveSelection(direction: 'up' | 'down') {
 </script>
 
 <template>
-  <div class="terminal-shell" :class="{ paused, starting, fullscreen, landing }">
+  <div class="terminal-shell" :data-light="light" :class="{ paused, starting, fullscreen, landing }">
     <TerminalNav :active="active" @run="run" />
     <div v-if="loading" class="loading" role="status">Loading…</div>
     <template v-else>
       <div class="stage">
-        <NightScene v-if="mode !== 'about'" :paused="paused || fullscreen" />
-        <main v-if="fullscreen" :key="currentPost?.slug || mode" class="fullscreen-content" :class="{ studio: mode === 'about' }">
+        <NightScene v-if="!illustrated" :paused="paused || fullscreen" />
+        <WeatherLayer />
+        <button v-if="landing" aria-label="Meet the rooftop cat" class="rooftop" @click="panel='cat'"></button>
+        <main v-if="fullscreen" :key="currentPost?.slug || mode" class="fullscreen-content" :class="{ studio: illustrated }">
           <PostDetail v-if="currentPost" :post="currentPost" :twikoo-env-id="siteConfig.twikooEnvId" />
           <AboutView v-else-if="mode === 'about'" :about="aboutData" :paused="paused" :twikoo-env-id="siteConfig.twikooEnvId" />
           <FriendsList v-else-if="mode === 'friends'" :friends="friends" :twikoo-env-id="siteConfig.twikooEnvId" />
+          <div v-else-if="mode === 'lost'" class="lost">
+            <button @click="panel='cat'" aria-label="Lost cat">4<PixelCat/>4</button>
+            <h2>Lost on the rooftops</h2><p>This path leads nowhere.</p>
+            <button @click="run('cd ~')">$ cd ~ &nbsp; ↵</button>
+          </div>
           <ProjectsView v-else :projects="projects" :twikoo-env-id="siteConfig.twikooEnvId" />
         </main>
         <div v-show="history.length || !fullscreen" ref="terminal" class="terminal-body"
@@ -131,6 +143,7 @@ function moveSelection(direction: 'up' | 'down') {
         <a v-if="siteConfig.beian && !/x{3}/i.test(siteConfig.beian)" class="beian" href="https://beian.miit.gov.cn/#/Integrated/index"
           target="_blank" rel="noopener">{{ siteConfig.beian }}</a>
         <div class="controls">
+          <WorldDock @run="run" @open="openPost" />
           <button class="motion" :aria-label="paused ? 'Play motion' : 'Pause motion'"
             :title="paused ? 'Play motion' : 'Pause motion'" @click="toggleMotion">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -146,6 +159,17 @@ function moveSelection(direction: 'up' | 'down') {
 </template>
 
 <style scoped>
+.terminal-shell[data-light=day] .studio{background-color:#10243b}
+.terminal-shell[data-light=dusk] .studio{background-color:#21182b}
+.terminal-shell[data-light=dawn] .studio{background-color:#221e39}
+button.rooftop{position:absolute;left:74%;bottom:15%;width:12%;height:24%;z-index:1}
+@media(max-width:760px){button.rooftop{left:67%;top:calc(var(--sky-height)*.5);height:calc(var(--sky-height)*.35);width:22%}}
+.lost{display:grid;justify-items:center;align-content:center;gap:1rem;min-height:90%;text-align:center}
+.lost button:first-child{display:flex;font-size:clamp(70px,13vw,160px);font-weight:bold;color:var(--blue);text-shadow:5px 5px #42397b}
+.lost svg{width:1em}
+.lost button:last-child{color:var(--green);padding:12px 24px;border:1px solid}
+@media(max-width:970px){.controls time{display:none}}
+@media(max-width:480px){.controls .motion{width:30px}}
 .terminal-shell {
   --gutter: clamp(2rem, 6.8vw, 9rem);
   --sky-height: clamp(164px, 52vw, 285px);
@@ -213,7 +237,7 @@ button {
   font: inherit;
   white-space: nowrap;
 }
-.controls { display: flex; align-items: center; color: var(--gray); font-size: .85em; }
+.controls { display: flex; flex-shrink:0; align-items: center; color: var(--gray); font-size: .85em; }
 .motion { width: 40px; height: 40px; transition: color .2s, transform .2s; }
 .motion:hover { transform: scale(1.15); }
 time { padding-left: 1.2em; margin-left: .65em; border-left: 1px solid var(--dark-gray); }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { light, naps } from '../composables/world'
 import { layer } from '../scene/pixels'
 import { createSky } from '../scene/sky'
 import { createCity } from '../scene/city'
@@ -24,13 +25,13 @@ function resize() {
   el.height = h
   const ctx = el.getContext('2d')!
   const screen = layer(w, h)
-  const sky = createSky(w, h, compact)
+  const sky = createSky(w, h, compact, light.value)
   const city = createCity(w, h, compact)
   const roof = createRooftop(w, h, compact)
   paint = (t: number) => {
     sky(screen, t)
     city(screen, t)
-    roof(screen, t)
+    roof(screen, t, naps.value)
     ctx.drawImage(screen.canvas, 0, 0)
   }
   paint(elapsed)
@@ -52,6 +53,8 @@ function playback() {
     frame = requestAnimationFrame(tick)
   }
 }
+watch(light, () => { paint = undefined; resize() })
+watch(naps, () => paint?.(elapsed))
 watch(() => props.paused, playback)
 onMounted(() => {
   observer = new ResizeObserver(resize)

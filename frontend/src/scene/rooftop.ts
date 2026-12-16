@@ -58,7 +58,8 @@ export function createCat(x: number, y: number, scale: number) {
   const cat = catSprite()
   const height = Math.round(cat.height * scale)
 
-  return (screen: Layer, t: number) => {
+  return (screen: Layer, t: number, asleep = false) => {
+    if (asleep) t = 0
     const { ctx, ellipse, box } = screen
     ellipse(x + 23 * scale, y, 22 * scale, 1, '#090a20')
     // A loose S curve. The root stays planted and the wave travels to the tip.
@@ -71,6 +72,11 @@ export function createCat(x: number, y: number, scale: number) {
       box(x + dx * scale, y + dy * scale - radius, 1, 1, '#292047')
     }
     ctx.drawImage(cat, x, y - height, Math.round(cat.width * scale), height)
-    if (t % 5.3 > 5.08) box(x + 5 * scale, y - height + 12 * scale, 4 * scale, 2.2 * scale, '#15142f')
+    if (asleep) {
+      ctx.fillStyle = '#ffe6a5'
+      ctx.font = Math.round(scale * 9) + 'px monospace'
+      ctx.fillText('zz', x + 12*scale, y-height-4)
+    }
+    if (asleep || t % 5.3 > 5.08) box(x + 5 * scale, y - height + 12 * scale, 4 * scale, 2.2 * scale, '#15142f')
   }
 }

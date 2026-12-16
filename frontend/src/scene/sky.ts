@@ -42,7 +42,7 @@ function moon(surface: Layer, x: number, y: number, r: number) {
   ]) ellipse(x + cx * r, y + cy * r, r * size, r * size * .8, '#ffd99f91')
 }
 
-export function createSky(w: number, h: number, compact: boolean) {
+export function createSky(w: number, h: number, compact: boolean, period = 'night') {
   const sky = layer(w, h)
   const { box, gradient, glow } = sky
   const rng = sequence(733)
@@ -55,7 +55,19 @@ export function createSky(w: number, h: number, compact: boolean) {
     [.61, '#cf78ae'], [.68, '#ffa890'], [.85, '#4d4887'], [1, '#12152f'],
   ]))
   glow(mx, h * .61, w * .26, '#ff94966e')
-  moon(sky, mx, my, r)
+  if (period === 'night') moon(sky, mx, my, r)
+  else {
+    const day = period === 'day'
+    const dawn = period === 'dawn'
+    box(0,0,w,h, gradient([
+      [0, day ? '#22519a' : dawn ? '#383374' : '#301855'],
+      [.34, day ? '#65c5eb' : dawn ? '#c484bc' : '#b44186'],
+      [.58, day ? '#ffe7c2' : dawn ? '#ffbf9d' : '#ff9863'],[1,'#383270'],
+    ]))
+    const sy = day ? my : Math.round(h*.39)
+    glow(mx,sy,r*3.5,'#ffdc9888')
+    sky.ellipse(mx,sy,r,r,day ? '#fffbd6' : '#ffedb5')
+  }
   const stars = Array.from({ length: Math.floor(w * h / 680) }, () => ({
     x: Math.floor(rng() * w), y: Math.floor(rng() * h * .49), phase: rng() * 6.28,
     bright: rng() > .9, speed: 1.4 + rng() * 1.8,
@@ -81,7 +93,7 @@ export function createSky(w: number, h: number, compact: boolean) {
   return (screen: Layer, t: number) => {
     const { ctx, box, glow } = screen
     ctx.drawImage(sky.canvas, 0, 0)
-    for (const s of stars) {
+    if (period === 'night') for (const s of stars) {
       const strength = .55 + .43 * Math.sin(t * s.speed + s.phase)
       ctx.globalAlpha = strength
       if (s.bright) {
@@ -92,7 +104,7 @@ export function createSky(w: number, h: number, compact: boolean) {
       box(s.x, s.y, 1, 1, s.bright ? '#fff7d6' : '#dbdafe')
     }
     const flight = (t + 6) % 9
-    if (flight < 1.1) {
+    if (period === 'night' && flight < 1.1) {
       for (let i = 0; i < 29; i++) {
         const progress = flight - i * .012
         if (progress <= 0 || progress > .8) continue

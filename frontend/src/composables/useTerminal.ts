@@ -1,6 +1,8 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { HistoryEntry, Post, TerminalMode } from '../types'
-import { posts, loadPosts, loadPost, postsError } from '../data/posts'
+import { award, panel, pet, record, weather, weathers } from './world'
+import { playing, toggleMusic, changeTrack } from './radio'
+import { posts, searchPosts, loadPosts, loadPost, postsError } from '../data/posts'
 import { loadFriends } from '../data/friends'
 import { siteConfig, adminConfig } from '../data/config'
 import { loadProjects } from '../data/projects'
@@ -10,7 +12,7 @@ const pages = {
   'friends.md': 'friends',
   'projects.md': 'projects',
 } as const
-const commands = ['banner', 'cd', 'clear', 'date', 'echo', 'help', 'ls', 'project', 'search', 'vim', 'whoami']
+const commands = ['weather','music','cat','neofetch','history','random','achievements','passport','banner', 'cd', 'clear', 'date', 'echo', 'help', 'ls', 'project', 'search', 'vim', 'whoami']
 
 export function useTerminal() {
   const history = ref<HistoryEntry[]>([])
@@ -31,13 +33,8 @@ export function useTerminal() {
     if (mode.value === 'post-detail' || mode.value === 'posts-list') return '~/posts'
     return '~/' + mode.value
   })
-  const results = computed(() => {
-    const term = query.value.toLowerCase()
-    if (!term) return posts.value
-    return posts.value.filter(p =>
-      [p.title, p.subtitle, p.summary, p.slug, ...(p.tags || [])]
-        .some(value => String(value).toLowerCase().includes(term)))
-  })
+  const matches = ref<Post[]>([])
+  const results = computed(() => query.value ? matches.value : posts.value)
   const listHash = computed(() => '#/posts' + (query.value ? '?q=' + encodeURIComponent(query.value) : ''))
 
   function output(cmd: string, text: string, type: HistoryEntry['type'] = 'text') {
@@ -55,13 +52,16 @@ export function useTerminal() {
       if (replace) window.history.replaceState(null, '', url)
       else window.history.pushState(null, '', url)
     }
+    if (next !== 'post-detail') void record()
+    if (next === 'lost') award('lost')
     history.value = []
     currentPost.value = null
     mode.value = next
     command.value = ''
     tabHints.value = []
     historyIndex = -1
-    document.title = siteConfig.value.title
+    document.title = next === 'home' ? siteConfig.value.title :
+      (next === 'lost' ? '404' : next === 'posts-list' ? 'Library' : next[0].toUpperCase() + next.slice(1)) + ' · ' + siteConfig.value.title
   }
 
   function home() {
@@ -77,6 +77,17 @@ export function useTerminal() {
     const id = navigation
     if (postsError.value) await loadPosts()
     if (id !== navigation) return
+    if (term) {
+      matches.value = []
+      try {
+        const found = await searchPosts(term)
+        if (id !== navigation) return
+        matches.value = found
+      } catch {
+        if (id === navigation) output('search ' + term, 'Search unavailable. Please try again.')
+        return
+      }
+    }
     selected.value = Math.max(0, Math.min(index, results.value.length - 1))
     const cmd = term ? 'search ' + term : 'cd posts'
     if (postsError.value) output(cmd, 'Could not load posts. Try cd posts again.')
@@ -88,18 +99,14 @@ export function useTerminal() {
     const post = await loadPost(slug)
     if (id !== navigation) return
     if (!post) {
-      if (fromHash) {
-        const pending = list('', 0, true)
-        const listId = navigation
-        await pending
-        if (navigation !== listId) return
-      }
+      if (fromHash) return navigate('lost',location.hash)
       output('vim ' + slug, 'Post unavailable.')
       return
     }
     selected.value = Math.max(0, results.value.findIndex(p => p.slug === slug))
     navigate('post-detail', '#/posts/' + encodeURIComponent(post.slug), fromHash)
     currentPost.value = post
+    void record(post.slug)
     document.title = post.title + ' · ' + siteConfig.value.title
   }
 
@@ -116,7 +123,7 @@ export function useTerminal() {
       let slug = ''
       try { slug = decodeURIComponent(raw) } catch { /* malformed link */ }
       if (slug && !/[\\/]/.test(slug) && !slug.includes('..')) return openPost(slug, true)
-      return list('', 0, true)
+      return navigate('lost',hash)
     }
     if (hash === '#/posts' || hash.startsWith('#/posts?')) {
       const term = new URLSearchParams(hash.split('?')[1]).get('q') || ''
@@ -125,6 +132,7 @@ export function useTerminal() {
     for (const page of Object.values(pages)) {
       if (hash === '#/' + page) return navigate(page, hash)
     }
+    if (hash && hash !== '#/' && hash !== '#') return navigate('lost',hash)
     home()
   }
 
@@ -162,6 +170,35 @@ export function useTerminal() {
     const arg = cmd.slice(name.length).trim()
     if (mode.value === 'posts-list' && /^\d+$/.test(cmd)) return openByArgument(cmd, cmd)
     switch (name) {
+      case 'weather': {
+        const choice = weathers.find(w => w === arg)
+        if (choice) weather.value = choice
+        else panel.value = 'weather'
+        break
+      }
+      case 'music':
+        if (arg === 'next') changeTrack(1)
+        else if (arg === 'play' || arg === 'pause') {
+          if (playing.value !== (arg === 'play')) toggleMusic()
+        } else panel.value = 'music'
+        break
+      case 'cat':
+        if (['feed','pet','sleep','wake'].includes(arg)) pet(arg)
+        else panel.value = 'cat'
+        break
+      case 'passport': case 'achievements': panel.value = name; break
+      case 'history': output(cmd,commandHistory.map((s,i) => (i+1)+'  '+s).join('\n')); break
+      case 'neofetch':
+        output(cmd, [' /\\_/\\    ' + siteConfig.value.title,
+          '( o.o )   ' + posts.value.length + ' posts · ' + navigator.language,
+          ' > ^ <    ' + innerWidth + '×' + innerHeight + ' · ' + weather.value].join('\n'))
+        break
+      case 'random': {
+        const post = posts.value[Math.floor(Math.random()*posts.value.length)]
+        if (post) void openPost(post.slug)
+        else output(cmd,'No published posts yet.')
+        break
+      }
       case 'cd': {
         const path = arg.replace(/\/$/, '')
         if (arg === '/' || path === '~') home()
@@ -186,7 +223,7 @@ export function useTerminal() {
       case 'echo': output(cmd, arg); break
       case 'ls':
         if (mode.value === 'posts-list' || mode.value === 'post-detail') output(cmd, '', 'posts')
-        else output(cmd, 'posts/  projects/  about.md  friends.md  projects.md')
+        else output(cmd, 'posts/  projects/   about.md  friends.md  projects.md')
         break
       default:
         if (name === adminConfig.command.toLowerCase()) window.location.assign(adminConfig.path + '/login')
