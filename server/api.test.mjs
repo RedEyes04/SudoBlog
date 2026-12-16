@@ -202,3 +202,17 @@ test('archive roundtrip retains credentials, validates all paths and saves revis
   assert.equal(fs.readFileSync(path.join(images,backup.images[0].name),'utf8'),'image bytes')
   assert.equal(fs.readFileSync(path.join(data,'credentials.json'),'utf8'),old)
 })
+
+test('generated banner can be applied alone and cleared without modifying site fields', async () => {
+  const before = await (await request('/config')).json()
+  const preview = await request('/config/ascii','POST',{text:'HELLO'},auth)
+  assert.equal(preview.status,200)
+  const {ascii} = await preview.json()
+  assert.ok(ascii.trim().length > 10)
+  for (const asciiBanner of [ascii,'']) {
+    assert.equal((await request('/config','PUT',{asciiBanner},auth)).status,200)
+    const after = await (await request('/config')).json()
+    assert.equal(after.asciiBanner,asciiBanner)
+    assert.deepEqual(after.site,before.site)
+  }
+})

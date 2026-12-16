@@ -34,7 +34,7 @@ export const adminConfig: AdminConfig = {
 
 export async function loadConfig(): Promise<void> {
   try {
-    const res = await fetch('/api/config')
+    const res = await fetch('/api/config', { cache: 'no-store' })
     if (!res.ok) return
     const data = await res.json()
 
@@ -65,9 +65,7 @@ export async function loadConfig(): Promise<void> {
       bioEn: siteConfig.value.bioEn,
     }
 
-    if (data.asciiBanner) {
-      asciiBanner.value = data.asciiBanner
-    }
+    asciiBanner.value = data.asciiBanner || ''
 
     if (data.admin) {
       adminConfig.path = data.admin.path?.replace(/\/+$/, '') || '/admin'

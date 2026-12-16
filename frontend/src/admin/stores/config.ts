@@ -64,9 +64,12 @@ export const useConfigStore = defineStore('config', () => {
     }
   }
 
-  async function updateConfig(updates: Partial<ConfigData>) {
+  async function updateConfig(updates: Partial<Omit<ConfigData, 'site'>> & { site?: Partial<SiteSettings> }) {
     const { data } = await api.put('/config', updates)
     config.value = data
+    if (updates.asciiBanner !== undefined) {
+      try { localStorage.setItem('sudo-banner-updated', String(Date.now())) } catch { /* Refresh on focus */ }
+    }
     return data
   }
 

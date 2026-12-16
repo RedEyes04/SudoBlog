@@ -19,6 +19,10 @@ async function bootstrap() {
   if (location.pathname !== '/' && location.pathname !== '/index.html') {
     history.replaceState(null, '', '/#' + location.pathname + location.search)
   }
+  window.addEventListener('storage', event => {
+    if (event.key === 'sudo-banner-updated') void loadConfig()
+  })
+  window.addEventListener('focus', () => void loadConfig())
   createApp(App).mount('#app')
 }
 
