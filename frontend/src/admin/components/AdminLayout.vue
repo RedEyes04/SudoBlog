@@ -85,6 +85,7 @@ const pageTitle = computed(() => {
   const p = route.path
   if (p.startsWith('/editor')) return route.params.id ? tr('Edit post') : tr('New post')
   if (p.startsWith('/posts')) return tr('Posts')
+  if (p.startsWith('/diary')) return tr('Diary')
   if (p.startsWith('/friends')) return tr('Friends')
   if (p.startsWith('/comments')) return tr('Comments')
   if (p.startsWith('/applications')) return tr('Link requests')
@@ -100,6 +101,7 @@ const pageTitle = computed(() => {
 const menu = [
   { k:'dashboard',    to:'/',             get label() { return tr('Dashboard') },   icon:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>' },
   { k:'posts',        to:'/posts',        get label() { return tr('Posts') }, icon:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>' },
+  { k:'diary', to:'/diary', get label() { return tr('Diary') }, icon:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M11 8h6M11 12h4"/>' },
   { k:'editor',       to:'/editor',       get label() { return tr('New post') }, icon:'<path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>' },
   { k:'images',       to:'/images',       get label() { return tr('Images') }, icon:'<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' },
   { k:'friends',      to:'/friends',      get label() { return tr('Friends') }, icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>' },

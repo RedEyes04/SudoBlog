@@ -43,7 +43,8 @@ async function restore() {
   let backup
   try { backup = JSON.parse(await selected.text()) } catch { return message.error(tr('Invalid JSON file.')) }
   if (backup?.format !== 'sudoblog/1') return message.error(tr('Unknown backup format.'))
-  if (!confirm(tr('Restore ')+backup.posts?.length+tr(' posts and ')+backup.images?.length+tr(' images? Matching files, public settings, friends and projects will be overwritten. Other posts and images will stay. Export your current backup first.'))) return
+  const diaryNotice = backup.diary ? '\n' + tr('This backup will replace the diary, including drafts.') : ''
+  if (!confirm(tr('Restore ')+backup.posts?.length+tr(' posts and ')+backup.images?.length+tr(' images? Matching files, public settings, friends and projects will be overwritten. Other posts and images will stay. Export your current backup first.') + diaryNotice)) return
   busy.value = true
   try {
     const {data} = await api.post('/archive',backup,{timeout:90000})
@@ -88,7 +89,7 @@ async function restore() {
       </router-link>
     </n-card>
     <n-card :title="tr('Content backup')" size="small">
-      <p>{{ tr('Includes posts, uploaded images, public settings, projects and friends. Excludes credentials, mail settings, analytics and revision history. Import limit 100 MiB.') }}</p>
+      <p>{{ tr('Includes posts, uploaded images, public settings, projects, friends and diary entries (including drafts). Excludes credentials, mail settings, analytics and revision history. Import limit 100 MiB.') }}</p>
       <n-space><n-button :disabled="busy" @click="download">{{ tr('Export backup') }}</n-button>
         <n-button :disabled="busy" @click="file?.click()">{{ tr('Import backup') }}</n-button></n-space>
       <input ref="file" hidden type="file" accept=".json" @change="restore"/>

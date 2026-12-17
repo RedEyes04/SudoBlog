@@ -24,6 +24,10 @@ export function createAdminRouter(basePath: string) {
             component: () => import('../views/PostsList.vue'),
           },
           {
+            path: 'diary',
+            component: () => import('../views/Diary.vue'),
+          },
+          {
             path: 'editor',
             name: 'EditorNew',
             component: () => import('../views/Editor.vue'),
