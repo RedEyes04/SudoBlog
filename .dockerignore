@@ -2,6 +2,9 @@
 **/dist/
 **/.git/
 **/.env
+**/.env.*
+**/*.log
+**/setup-code.txt
 data/
 posts/
 frontend/src/data/*.json
