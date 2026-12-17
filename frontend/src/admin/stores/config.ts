@@ -1,22 +1,26 @@
+import type { DisplaySettings } from '../../data/navigation'
 import type { GearItem } from '../../types'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '../api'
 
-export interface SiteSettings {
+export interface SiteSettings extends Partial<DisplaySettings> {
   title: string
   username: string
   hostname: string
   avatar: string
+  thumbnail?: string
   name: string
   bio: string
   bioEn?: string
   beian: string
-  twikooEnvId?: string
   githubUsername?: string
 }
 
 export interface SmtpSettings {
+  notifyComments?: boolean
+  notifyReplies?: boolean
+  notifyFriends?: boolean
   host: string
   port: number
   secure: boolean
@@ -49,7 +53,6 @@ export const useConfigStore = defineStore('config', () => {
       name: '',
       bio: '',
       beian: '',
-      twikooEnvId: '',
       githubUsername: '',
     },
     asciiBanner: '',
@@ -69,7 +72,7 @@ export const useConfigStore = defineStore('config', () => {
   async function updateConfig(updates: Partial<Omit<ConfigData, 'site'>> & { site?: Partial<SiteSettings> }) {
     const { data } = await api.put('/config', updates)
     config.value = data
-    if (updates.asciiBanner !== undefined || updates.gear !== undefined) {
+    if (updates.asciiBanner !== undefined || updates.gear !== undefined || updates.site !== undefined) {
       try { localStorage.setItem('sudo-banner-updated', String(Date.now())) } catch { /* Refresh on focus */ }
     }
     return data

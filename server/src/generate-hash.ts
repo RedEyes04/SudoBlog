@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs'
+import { hashPassword } from './utils/password.js'
 
 const password = process.argv[2]
 
@@ -7,7 +7,7 @@ if (!password) {
   process.exit(1)
 }
 
-const hash = bcrypt.hashSync(password, 10)
+const hash = await hashPassword(password, 10)
 console.log(`Password hash: ${hash}`)
 console.log(`\nSet this in your .env file:`)
 console.log(`ADMIN_PASSWORD_HASH=${hash}`)

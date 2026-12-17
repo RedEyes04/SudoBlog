@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useComments } from '../../composables/useComments'
+import CommentBoard from '../CommentBoard.vue'
 import { panel, stamps, collected, visit } from '../../composables/world'
 import FriendRail from '../FriendRail.vue'
 import { computed, ref, reactive } from 'vue'
@@ -9,12 +9,22 @@ import type { Friend } from '../../types'
 const props = defineProps<{
   friends: Friend[]
   guestbook?:boolean
-  twikooEnvId?: string
 }>()
 
 // ── Application form ──
 const broken = ref(new Set<string>())
 const siteUrl = window.location.origin
+const siteThumbnail = computed(() => {
+  const fallback = siteUrl + '/site-thumbnail.jpg'
+  const value = siteConfig.value.thumbnail?.trim()
+  if (!value) return fallback
+  try {
+    const url = new URL(value, siteUrl)
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : fallback
+  } catch {
+    return fallback
+  }
+})
 const stop = ref(0)
 const station = ref<HTMLElement>()
 function selectStop(index: number) {
@@ -79,7 +89,6 @@ async function handleApply() {
   }
 }
 
-useComments(props.twikooEnvId, '#tcomment-friends', '/friends')
 
 </script>
 
@@ -105,6 +114,8 @@ useComments(props.twikooEnvId, '#tcomment-friends', '/friends')
           <dt>URL</dt><dd>{{ siteUrl }}</dd>
           <template v-if="siteConfig.avatar"><dt>Avatar</dt><dd>{{ siteConfig.avatar }}</dd></template>
           <template v-if="siteConfig.bio"><dt>Description</dt><dd>{{ siteConfig.bio.split('\n')[0] }}</dd></template>
+          <dt>Thumbnail URL</dt>
+          <dd><a :href="siteThumbnail" target="_blank" rel="noopener noreferrer">{{ siteThumbnail }}</a></dd>
         </dl>
       </section>
       <section>
@@ -128,7 +139,7 @@ useComments(props.twikooEnvId, '#tcomment-friends', '/friends')
           <input id="friend-description" v-model="applyForm.description" type="text" class="form-input" placeholder="A short description of your site" />
           </div>
           <div class="form-row">
-            <label for="friend-thumbnail">Thumbnail URL</label>
+            <label for="friend-thumbnail">Thumbnail URL（缩略图）</label>
           <input id="friend-thumbnail" v-model="applyForm.thumbnail" type="url" class="form-input" placeholder="https://...thumbnail.png" />
           </div>
           <button type="submit" class="apply-btn" :disabled="applying || submitted">
@@ -173,12 +184,11 @@ useComments(props.twikooEnvId, '#tcomment-friends', '/friends')
       </div>
     </section>
     </template>
-    <section v-if="twikooEnvId">
+    <section>
       <div v-if="!guestbook" class="heading"><h2><a href="#/guestbook">Guestbook ↗</a></h2></div>
       <p v-else>Leave a note for the next traveler.</p>
-      <div id="tcomment-friends" />
+      <CommentBoard page="/guestbook" />
     </section>
-    <p v-else-if="guestbook">Comments are currently disabled.</p>
   </article>
 </template>
 
@@ -225,7 +235,11 @@ small { display:block; font-size:12px; font-weight:normal; margin-top:.18rem; }
 [aria-pressed=true] .dot { background:var(--green); border-color:var(--green); box-shadow:0 0 10px #71f3d97a; }
 .exchange { display:grid; grid-template-columns:2fr 3fr; gap:2rem; padding:1.4rem; margin-bottom:1.5rem; animation:enter .32s ease-out; }
 @keyframes enter { from { opacity:0; transform:translateY(-5px); } }
+.exchange > section { min-width: 0; overflow-wrap: anywhere; }
 dl, label, input { font:inherit; font-size:14px; }
+dd { margin: .25rem 0 0; overflow-wrap: anywhere; user-select: text; }
+dd a { display: inline; white-space: normal; background: transparent; padding: 0; color: inherit; font: inherit; text-decoration: underline; }
+dd a:hover { background: transparent; color: var(--green); }
 dt { color:var(--green); margin-top:1rem; }
 .form-row { margin:.7rem 0; }
 input { display:block; margin-top:4px; width:100%; background:var(--bg); border:1px solid var(--dark-gray); border-radius:5px; color:inherit; padding:.6rem; }

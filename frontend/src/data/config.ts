@@ -1,3 +1,4 @@
+import { displaySettings } from './navigation'
 import { ref } from 'vue'
 import type { GearItem, AboutData, SiteConfig, AdminConfig } from '../types'
 import { githubUsername } from './projects'
@@ -8,6 +9,7 @@ import { githubUsername } from './projects'
  */
 
 export const siteConfig = ref<SiteConfig>({
+  ...displaySettings(),
   title: 'SudoBlog',
   username: 'visitor',
   hostname: 'sudoblog',
@@ -15,7 +17,6 @@ export const siteConfig = ref<SiteConfig>({
   name: '',
   bio: '',
   beian: '',
-  twikooEnvId: '',
   githubUsername: '',
 })
 
@@ -41,19 +42,24 @@ export async function loadConfig(): Promise<void> {
 
     if (data.site) {
       siteConfig.value = {
+        ...displaySettings(data.site),
         title: data.site.title || 'SudoBlog',
         username: data.site.username || 'visitor',
         hostname: data.site.hostname || 'sudoblog',
         avatar: data.site.avatar || '',
+        thumbnail: data.site.thumbnail || '',
         name: data.site.name || '',
         bio: data.site.bio || '',
         bioEn: data.site.bioEn || '',
         beian: data.site.beian || '',
-        twikooEnvId: data.site.twikooEnvId || '',
         githubUsername: data.site.githubUsername || '',
       }
 
-      // Sync GitHub username to projects module
+      const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+      if (icon) {
+        icon.removeAttribute('type')
+        icon.href = siteConfig.value.favicon.trim() || '/terminal.svg'
+      }
       if (data.site.githubUsername) {
         githubUsername.value = data.site.githubUsername
       }

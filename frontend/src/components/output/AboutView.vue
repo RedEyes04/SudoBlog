@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useComments } from '../../composables/useComments'
+import CommentBoard from '../CommentBoard.vue'
 import { siteConfig } from '../../data/config'
 import { tools, type Tool } from '../../scene/tools'
 import type { AboutData } from '../../types'
@@ -8,7 +8,6 @@ import DeskScene from '../DeskScene.vue'
 
 const props = defineProps<{
   about: AboutData
-  twikooEnvId?: string
   paused: boolean
 }>()
 
@@ -34,7 +33,6 @@ function openGuestbook() {
   guestbook.value?.scrollIntoView({ behavior: props.paused ? 'instant' : 'smooth' })
 }
 
-useComments(props.twikooEnvId, '#tcomment-about', '/about')
 </script>
 
 <template>
@@ -68,7 +66,7 @@ useComments(props.twikooEnvId, '#tcomment-about', '/about')
             </svg>
             GitHub <span aria-hidden="true">↗</span>
           </a>
-          <button v-if="twikooEnvId" @click="openGuestbook">
+          <button @click="openGuestbook">
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <path fill-rule="evenodd" d="M1 3h18v13H1zM3 6v8h14V6l-7 6zm2-1 5 4 5-4z" />
             </svg>
@@ -110,7 +108,7 @@ useComments(props.twikooEnvId, '#tcomment-about', '/about')
       </div>
     </section>
 
-    <section v-if="twikooEnvId" class="guestbook">
+    <section class="guestbook">
       <div class="heading">
         <h2 ref="guestbook" tabindex="-1">
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -121,7 +119,7 @@ useComments(props.twikooEnvId, '#tcomment-about', '/about')
         </h2>
         <span class="rule"></span>
       </div>
-      <div id="tcomment-about" />
+      <CommentBoard page="/about" />
     </section>
   </article>
 </template>
@@ -271,14 +269,6 @@ h2 svg { color: var(--yellow); }
 .tool[aria-pressed=true]::after { transform: scaleX(1); }
 .guestbook h2 { scroll-margin-top: 3.2rem; }
 .guestbook svg { color: var(--red); }
-#tcomment-about { margin-top: 1.4rem; min-height: 12rem; }
-.guestbook :deep(.tk-submit) { color: #c5cee5; }
-.guestbook :deep(.el-input-group__prepend) { background-color: #191e36; color: #c7cdf2; }
-.guestbook :deep(.el-input__inner), .guestbook :deep(.el-textarea__inner) {
-  color: var(--fg);
-  background-color: #0e1326;
-  border-color: var(--line);
-}
 .profile, .scene, .toolbox, .guestbook { animation: appear .55s ease-out both; }
 .scene { animation-delay: .07s; }
 .toolbox { animation-delay: .16s; }

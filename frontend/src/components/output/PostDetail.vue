@@ -5,10 +5,9 @@ import DOMPurify from 'dompurify'
 import type { Post } from '../../types'
 import { views, read, award } from '../../composables/world'
 import { posts } from '../../data/posts'
-import { useComments } from '../../composables/useComments'
+import CommentBoard from '../CommentBoard.vue'
 
-const props = defineProps<{ post: Post, twikooEnvId?: string }>()
-useComments(props.twikooEnvId, '#tcomment', window.location.hash || '/')
+const props = defineProps<{ post: Post }>()
 
 // The parent keys this component by slug. Build the rendered article once per visit.
 const rendered = marked.parse(props.post.content, { async: false, breaks: true, gfm: true })
@@ -190,7 +189,7 @@ onBeforeUnmount(() => {
       </section>
       <button class="top" @click="cancelRestore();scroller?.scrollTo(0,0)">↑ Back to top</button>
       <!-- Comments -->
-      <div id="tcomment" class="comment-section" />
+      <CommentBoard class="comment-section" :page="'/posts/' + post.slug" />
     </div>
 
     <!-- TOC floating sidebar (right side) -->
@@ -408,7 +407,7 @@ onBeforeUnmount(() => {
   font-size: 0.85em;
 }
 
-/* ── Twikoo comments ── */
+/* ── Comments ── */
 .comment-section {
   margin-top: 1rem;
   width: 100%;

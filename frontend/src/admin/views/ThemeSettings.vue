@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="pg-head"><h2>{{ tr('Appearance') }}</h2><n-button type="primary" :loading="saving" :disabled="store.loading" @click="saveAll">{{ tr('Save settings') }}</n-button></div>
+    <div class="pg-head"><h2>{{ tr('Appearance') }}</h2><n-button type="primary" :loading="saving" :disabled="store.loading || generating" @click="saveAll">{{ tr('Save settings') }}</n-button></div>
 
     <n-space vertical :size="16">
       <!-- Personal Info -->
@@ -10,6 +10,9 @@
             <n-gi><n-form-item :label="tr('Display name')"><n-input v-model:value="form.site.name" /></n-form-item></n-gi>
             <n-gi><n-form-item :label="tr('Avatar')"><n-input v-model:value="form.site.avatar" /></n-form-item></n-gi>
           </n-grid>
+          <n-form-item :label="tr('Site thumbnail URL')">
+            <n-input v-model:value="form.site.thumbnail" placeholder="/site-thumbnail.jpg" clearable @clear="form.site.thumbnail = ''" />
+          </n-form-item>
           <n-form-item :label="tr('Bio')"><n-input v-model:value="form.site.bio" type="textarea" :rows="3" /></n-form-item>
           <n-form-item :label="tr('English bio (optional)')">
             <n-input v-model:value="form.site.bioEn" type="textarea" :rows="3"
@@ -18,9 +21,6 @@
           <n-grid :cols="2" :x-gap="16">
             <n-gi><n-form-item :label="tr('ICP filing number')"><n-input v-model:value="form.site.beian" /></n-form-item></n-gi>
             <n-gi><n-form-item :label="tr('GitHub username')"><n-input v-model:value="form.site.githubUsername" :placeholder="tr('GitHub username')" /></n-form-item></n-gi>
-          </n-grid>
-          <n-grid :cols="2" :x-gap="16">
-            <n-gi><n-form-item :label="tr('Twikoo environment ID or URL')"><n-input v-model:value="form.site.twikooEnvId" placeholder="https://twikoo.xxx.top" /></n-form-item></n-gi>
           </n-grid>
         </n-form>
       </n-card>
@@ -36,7 +36,7 @@
         </n-space>
         <div v-if="generated" class="ascii-preview"><pre>{{ generated }}</pre><n-button size="tiny" type="primary" style="margin-top:8px" @click="applyAscii" :loading="saving" :disabled="generating || store.loading">{{ tr('Apply to homepage') }}</n-button></div>
         <p class="card-hint">{{ tr('For manual edits below, click Save settings.') }}</p>
-        <n-input :disabled="saving || store.loading" v-model:value="form.asciiBanner" type="textarea" :rows="6" :placeholder="tr('Edit the ASCII banner…')" class="ascii-input" />
+        <n-input :disabled="saving || store.loading" v-model:value="form.asciiBanner" @update:value="generated = ''" type="textarea" :rows="6" :placeholder="tr('Edit the ASCII banner…')" class="ascii-input" />
         <div v-if="form.asciiBanner" class="ascii-render"><pre>{{ form.asciiBanner }}</pre></div>
       </n-card>
     </n-space>
@@ -55,7 +55,7 @@ const message = useMessage()
 const saving = ref(false)
 
 const form = reactive({
-  site: { name: '', avatar: '', bio: '', bioEn: '', beian: '', twikooEnvId: '', githubUsername: '' },
+  site: { name: '', avatar: '', thumbnail: '', bio: '', bioEn: '', beian: '', githubUsername: '' },
   asciiBanner: '',
 })
 
@@ -88,12 +88,15 @@ async function applyAscii() {
 }
 
 async function saveAll() {
+  if (generating.value || saving.value) return
   saving.value = true
   try {
-    await store.updateConfig({
-      site: { ...form.site },
-      asciiBanner: form.asciiBanner,
+    const saved = await store.updateConfig({
+      site: { ...form.site, thumbnail: form.site.thumbnail?.trim() || '' },
+      asciiBanner: generated.value || form.asciiBanner,
     })
+    form.asciiBanner = saved.asciiBanner
+    generated.value = ''
     message.success(tr('Saved'))
   } catch { }
   finally { saving.value = false }
@@ -103,10 +106,10 @@ onMounted(async () => {
   await store.fetchConfig()
   form.site.name = store.config.site.name
   form.site.avatar = store.config.site.avatar
+  form.site.thumbnail = store.config.site.thumbnail || ''
   form.site.bio = store.config.site.bio
   form.site.bioEn = store.config.site.bioEn || ''
   form.site.beian = store.config.site.beian
-  form.site.twikooEnvId = store.config.site.twikooEnvId || ''
   form.site.githubUsername = store.config.site.githubUsername || ''
   form.asciiBanner = store.config.asciiBanner
 })

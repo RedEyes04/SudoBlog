@@ -119,16 +119,16 @@ function moveSelection(direction: 'up' | 'down') {
         <WeatherLayer />
         <button v-if="landing" aria-label="Meet the rooftop cat" class="rooftop" @click="panel='cat'"></button>
         <main v-if="fullscreen" :key="currentPost?.slug || mode" class="fullscreen-content" :class="{ studio: illustrated }">
-          <PostDetail v-if="currentPost" :post="currentPost" :twikoo-env-id="siteConfig.twikooEnvId" />
-          <AboutView v-else-if="mode === 'about'" :about="aboutData" :paused="paused" :twikoo-env-id="siteConfig.twikooEnvId" />
-          <FriendsList v-else-if="mode === 'friends' || mode === 'guestbook'" :guestbook="mode === 'guestbook'" :friends="friends" :twikoo-env-id="siteConfig.twikooEnvId" />
+          <PostDetail v-if="currentPost" :post="currentPost" />
+          <AboutView v-else-if="mode === 'about'" :about="aboutData" :paused="paused" />
+          <FriendsList v-else-if="mode === 'friends' || mode === 'guestbook'" :guestbook="mode === 'guestbook'" :friends="friends" />
           <div v-else-if="mode === 'lost'" class="lost">
             <button @click="panel='cat'" aria-label="Lost cat">4<PixelCat/>4</button>
             <h2>Lost on the rooftops</h2><p>This path leads nowhere.</p>
             <button @click="run('cd ~')">$ cd ~ &nbsp; ↵</button>
           </div>
           <GearView v-else-if="mode === 'gear'" :paused="paused" />
-          <ProjectsView v-else :projects="projects" :twikoo-env-id="siteConfig.twikooEnvId" />
+          <ProjectsView v-else :projects="projects" />
         </main>
         <div v-show="history.length || !fullscreen" ref="terminal" class="terminal-body"
           :class="{ inline: fullscreen }" @click="focusTerminal">

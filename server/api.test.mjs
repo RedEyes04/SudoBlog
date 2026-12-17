@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import express from 'express'
+import nodemailer from 'nodemailer'
 import bcrypt from 'bcryptjs'
 import { parseContributions } from './src/routes/github.ts'
 
@@ -39,7 +40,7 @@ before(async () => {
   const index = path.join(root,'index.html')
   fs.writeFileSync(index,'<html><head><title>Blog</title></head><body></body></html>')
   app.use('/site',(await import('./src/routes/discovery.ts')).discovery(index))
-  for (const route of ['auth', 'config', 'posts', 'images', 'projects']) {
+  for (const route of ['auth', 'config', 'posts', 'images', 'projects', 'comments', 'friends']) {
     app.use('/' + route, (await import('./src/routes/' + route + '.ts')).default)
   }
   server = app.listen(0, '127.0.0.1')
@@ -217,6 +218,18 @@ test('generated banner can be applied alone and cleared without modifying site f
   }
 })
 
+test('ANSI Shadow preserves straight and typographic apostrophes', async () => {
+  const render = async text => {
+    const res = await request('/config/ascii','POST',{text},auth)
+    assert.equal(res.status, 200)
+    return (await res.json()).ascii
+  }
+  const banner = await render("REDEYES'TERMINAL")
+  assert.notEqual(banner, await render('REDEYESTERMINAL'))
+  assert.equal(banner, await render('REDEYES’TERMINAL'))
+  assert.ok((await render("'")).trim())
+})
+
 test('project pins sort first, survive edits and preserve original order when cleared', async () => {
   const list = async () => (await (await request('/projects')).json()).map(p => p.id)
   const {id} = await (await request('/projects','POST',{
@@ -248,4 +261,194 @@ test('gear is public, writable only by admin and restored with the content backu
   await request('/config','PUT',{gear:[]},auth)
   assert.equal((await request('/archive','POST',backup,auth)).status,200)
   assert.deepEqual((await (await request('/config')).json()).gear,gear)
+})
+
+test('first-run setup creates exactly one administrator without a setup code', async () => {
+  const file = path.join(data, 'credentials.json')
+  const old = fs.readFileSync(file)
+  const hash = process.env.ADMIN_PASSWORD_HASH
+  const status = async () => (await request('/auth/setup')).json()
+  try {
+    assert.deepEqual(await status(), {required:false})
+    assert.equal((await request('/auth/setup','POST',{})).status,409)
+    fs.unlinkSync(file)
+    process.env.ADMIN_PASSWORD_HASH = bcrypt.hashSync('original',4)
+    assert.deepEqual(await status(), {required:false})
+    delete process.env.ADMIN_PASSWORD_HASH
+    assert.deepEqual(await status(), {required:true})
+    const body = {username:'owner', password:'a'}
+    const create = changes => request('/auth/setup','POST',{...body,...changes})
+    assert.equal((await request('/auth/setup','POST',body,{'Sec-Fetch-Site':'cross-site'})).status,403)
+    assert.equal((await create({password:''})).status,400)
+    assert.equal((await create({username:' '})).status,400)
+    const results = await Promise.all([create({}),create({})])
+    assert.deepEqual(results.map(r=>r.status).sort(),[201,409])
+    const { token } = await results.find(r=>r.status===201).json()
+    assert.equal((await request('/config/admin','GET',undefined,{Authorization:'Bearer '+token})).status,200)
+    assert.equal((await request('/auth/login','POST',body)).status,200)
+    const change = newPassword => request('/auth/credentials','PUT',{newPassword},{Authorization:'Bearer '+token})
+    const login = password => request('/auth/login','POST',{username:body.username,password})
+    assert.equal((await change('')).status,400)
+    assert.equal((await change('7')).status,200)
+    assert.equal((await login('7')).status,200)
+    const prefix = '长'.repeat(24)
+    assert.equal((await change(prefix+'A')).status,200)
+    assert.equal((await login(prefix+'A')).status,200)
+    assert.equal((await login(prefix+'B')).status,401)
+    assert.deepEqual(await status(), {required:false})
+    assert.equal((await create({username:'other'})).status,409)
+  } finally {
+    fs.writeFileSync(file,old)
+    if (hash === undefined) delete process.env.ADMIN_PASSWORD_HASH
+    else process.env.ADMIN_PASSWORD_HASH = hash
+  }
+})
+
+test('navigation and tab settings survive backup and render escaped titles', async () => {
+  const site = {
+    navMode:'fixed', navHint:false, navBrand:'REDEYES', favicon:'/photo.png', thumbnail:'/images/card.webp',
+    navItems:[{mode:'gear',label:'Kit',visible:true}],
+    homeTitle:'Hello <Terminal>', pageTitleTemplate:'{site} / {page}'
+  }
+  const save = site => request('/config','PUT',{site},auth)
+  for (const invalid of [{navMode:'other'}, {navHint:'yes'}, {favicon:'javascript:x'}, {thumbnail:'javascript:x'}, {thumbnail:'//invalid'},
+      {navItems:[...site.navItems,...site.navItems]}, {navItems:[{mode:'unknown',label:'',visible:true}]}]) {
+    assert.equal((await save(invalid)).status,400)
+  }
+  assert.equal((await save(site)).status,200)
+  const backup = await (await request('/archive','GET',undefined,auth)).json()
+  await save({navMode:'hidden',thumbnail:''})
+  assert.equal((await request('/archive','POST',backup,auth)).status,200)
+  const saved = (await (await request('/config')).json()).site
+  for (const key of Object.keys(site)) assert.deepEqual(saved[key],site[key])
+  assert.match(await (await request('/site/')).text(), /<title>Hello &lt;Terminal&gt;<\/title>/)
+  assert.match(await (await request('/site/posts/publish')).text(), /<title>Demo \/ publish<\/title>/)
+})
+
+test('private comment data, review, reply permissions, thread visibility and deletion', async () => {
+  const sent = []
+  mock.method(nodemailer,'createTransport',() => ({sendMail:async mail => {sent.push(mail)}}))
+  const configure = smtp => request('/config','PUT',{smtp},auth)
+  await configure({host:'smtp.example.org',from:'blog@example.org',to:''})
+  const route = '/comments/admin'
+  const note = {page:'/guestbook',name:'Guest',email:'12345678@qq.com',text:'Hello',owner:true}
+  const send = body => request('/comments','POST',{...note,...body})
+  const list = async (page = note.page) => (await (await request('/comments?page='+page)).json()).items
+  const manage = (id,status) => request(route+'/'+id,'PUT',{status},auth)
+  assert.equal((await request(route)).status,401)
+  assert.equal((await request(route,'PUT',{mode:'closed'})).status,401)
+  assert.equal((await send({website:'javascript:alert(1)'})).status,400)
+  assert.equal((await send({page:'/posts/draft'})).status,400)
+  assert.equal((await send({page:'/posts/publish',email:'test@example.org',website:'example.org/blog'})).status,201)
+  assert.equal((await list('/posts/publish'))[0].qqAvatar,false)
+  assert.equal((await list('/posts/publish'))[0].website,'https://example.org/blog')
+  const identity = {id:'RedEyes',email:'Owner@example.org'}
+  const setup = route+'/identity'
+  assert.equal((await request(route,'PUT',{mode:'review'},auth)).status,409)
+  assert.equal((await request(setup,'PUT',identity)).status,401)
+  assert.equal((await request(setup,'PUT',{...identity,email:'bad'},auth)).status,400)
+  assert.equal((await request(setup,'PUT',{...identity,id:' '},auth)).status,400)
+  assert.equal((await request(setup,'PUT',identity,auth)).status,204)
+  assert.equal((await send({name:'  ＲＥＤ\u200beyes '})).status,403)
+  assert.equal((await send({email:' owner@EXAMPLE.org '})).status,403)
+  assert.equal((await request(route,'PUT',{mode:'review'},auth)).status,200)
+  assert.equal((await send({})).status,201)
+  assert.deepEqual(await list(),[])
+  assert.equal(sent.length,1)
+  assert.equal(sent[0].to.address,identity.email)
+  assert.match(sent[0].text,/待审核/)
+  const admin = await (await request(route,'GET',undefined,auth)).json()
+  assert.equal((await (await request(route+'/count','GET',undefined,auth)).json()).count,1)
+  assert.deepEqual(admin.identity,identity)
+  assert.equal(admin.commentMail.status,'Accepted by SMTP server')
+  assert.equal((await (await request('/comments?page=/guestbook')).json()).commentMail,undefined)
+  const ownerPost = { ...note, page:'/about', name:identity.id, email:identity.email }
+  assert.equal((await request('/comments/owner','POST',ownerPost)).status,401)
+  assert.equal((await request('/comments/owner','POST',{...ownerPost,email:note.email},auth)).status,403)
+  assert.equal((await request('/comments/owner','POST',ownerPost,auth)).status,201)
+  assert.equal((await list('/about'))[0].owner,true)
+  assert.equal((await list('/about'))[0].email,undefined)
+  const item = admin.items.at(-1)
+  assert.equal(item.email,note.email)
+  assert.equal(item.owner,false)
+  assert.equal((await request('/comments/avatar/'+item.id)).status,404)
+  assert.equal((await manage(item.id,'published')).status,200)
+  const publicItems = await list()
+  assert.equal(publicItems[0].qqAvatar,true)
+  assert.ok(!JSON.stringify(publicItems).includes('12345678'))
+  assert.ok(!JSON.stringify(await (await request('/archive','GET',undefined,auth)).json()).includes(note.email))
+  assert.equal((await send({page:'/about',parent:item.id})).status,400)
+  assert.equal((await request(route+'/'+item.id,'POST',{text:'Hi'},auth)).status,201)
+  assert.equal(sent.length,2)
+  assert.equal(sent[1].to.address,note.email)
+  assert.match(sent[1].text,/Hello/)
+  assert.match(sent[1].text,/Hi/)
+  assert.ok(!sent[1].text.includes(identity.email))
+  assert.equal((await list())[1].owner,true)
+  assert.equal((await list())[1].name,identity.id)
+  assert.ok(!JSON.stringify(await (await request('/comments?page=/guestbook')).json()).includes(identity.email))
+  assert.equal((await send({name:identity.id,parent:item.id})).status,403)
+  await configure({notifyReplies:false})
+  assert.equal((await request(route+'/'+item.id,'POST',{text:'Muted'},auth)).status,201)
+  assert.equal(sent.length,2)
+  await manage(item.id,'hidden')
+  assert.deepEqual(await list(),[])
+  await manage(item.id,'published')
+  assert.equal((await list()).length,3)
+  await request(route,'PUT',{mode:'closed'},auth)
+  assert.equal((await send({})).status,403)
+  assert.equal((await request(route+'/'+item.id,'DELETE',undefined,auth)).status,204)
+  assert.deepEqual(await list(),[])
+})
+
+test('owner ID and email alone identify an owner without granting dashboard access', async () => {
+  const sent = []
+  mock.method(nodemailer,'createTransport',() => ({sendMail:async mail => {sent.push(mail)}}))
+  const identity = {id:'REDEYES',email:'owner@example.org'}
+  await request('/comments/admin/identity','PUT',identity,auth)
+  await request('/comments/admin','PUT',{mode:'review'},auth)
+  await request('/config','PUT',{smtp:{host:'smtp.example.org',from:'blog@example.org',to:'inbox@example.org'}},auth)
+  const post = (extra={},headers={}) => request('/comments','POST',{
+    name:'redeyes',email:identity.email,text:'Owner note',page:'/projects', ...extra
+  },headers)
+  const list = async () => (await (await request('/comments?page=/projects')).json()).items
+  assert.equal((await post({email:'wrong@example.org'})).status,403)
+  assert.equal((await post({name:'Other'})).status,403)
+  assert.equal((await post()).status,201)
+  assert.equal((await post({name:' REDEYES ',email:' OWNER@example.org '})).status,201)
+  assert.equal(sent.length,0)
+  assert.equal((await request('/comments/admin')).status,401)
+  const items = await list()
+  assert.equal(items.length,2)
+  assert.ok(items.every(i => i.owner && i.name === identity.id && !('email' in i)))
+  await request('/comments/admin/identity','PUT',{...identity,email:'new@example.org'},auth)
+  assert.equal((await post()).status,403)
+})
+
+test('link applications and manual tests use private notification settings and plain text', async () => {
+  const sent = []
+  mock.method(nodemailer,'createTransport',() => ({sendMail:async mail => {sent.push(mail)}}))
+  const configure = smtp => request('/config','PUT',{smtp},auth)
+  const route = '/comments/admin/test-mail'
+  await request('/comments/admin/identity','PUT',{id:'Demo',email:'owner@example.org'},auth)
+  await configure({host:'smtp.example.org',from:'blog@example.org',to:'inbox@example.org',notifyFriends:true})
+  const apply = () => request('/friends/apply','POST',{name:'Example',url:'https://example.org'})
+  assert.equal((await apply()).status,201)
+  assert.equal(sent.length,1)
+  assert.equal(sent[0].to.address,'inbox@example.org')
+  assert.match(sent[0].text,/https:\/\/example.org/)
+  assert.match(sent[0].text,/\/applications/)
+  await configure({notifyFriends:false,to:''})
+  assert.equal((await apply()).status,201)
+  assert.equal((await request(route,'POST',{})).status,401)
+  assert.equal(sent.length,1)
+  assert.equal((await request(route,'POST',{},auth)).status,200)
+  assert.equal(sent[1].to.address,'owner@example.org')
+  assert.ok(sent.every(m => m.text && !m.html))
+  mock.method(nodemailer,'createTransport',() => ({sendMail:async () => {
+    throw Object.assign(new Error('Private transport details'),{code:'ESOCKET',command:'CONN'})
+  }}))
+  const failure = await request(route,'POST',{},auth)
+  assert.equal(failure.status,502)
+  assert.match((await failure.json()).error,/SMTP connection failed/)
 })

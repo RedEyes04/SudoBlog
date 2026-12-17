@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import bcrypt from 'bcryptjs'
+import { hashPassword, verifyPassword } from '../utils/password.js'
 import jwt from 'jsonwebtoken'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -45,6 +45,41 @@ function getCredentials(): Credentials {
   }
 }
 
+function needsSetup() {
+  return !fs.existsSync(credsPath()) && !process.env.ADMIN_PASSWORD_HASH
+}
+
+router.get('/setup', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ required: needsSetup() })
+})
+
+router.post('/setup', async (req, res) => {
+  const conflict = () => res.status(409).json({ error: 'Administrator already configured' })
+  if (!needsSetup()) return conflict()
+  const { username, password } = req.body ?? {}
+  try {
+    const site = req.get('Sec-Fetch-Site')
+    if (site && site !== 'same-origin' && site !== 'none') {
+      return res.status(403).json({ error: 'Setup unavailable' })
+    }
+    if (typeof username !== 'string' || !username.trim() || username.trim().length > 64)
+      return res.status(400).json({ error: 'Enter a username' })
+    if (typeof password !== 'string' || !password)
+      return res.status(400).json({ error: 'Enter a password' })
+
+    const passwordHash = await hashPassword(password, 12)
+    const name = username.trim()
+    // Only one request may claim the account, even across workers.
+    fs.mkdirSync(path.dirname(credsPath()), { recursive: true })
+    fs.writeFileSync(credsPath(), JSON.stringify({ username: name, passwordHash }), { flag: 'wx', mode: 0o600 })
+    const token = jwt.sign({ username: name }, jwtSecret, { expiresIn: '24h' })
+    return res.status(201).json({ success: true, token })
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'EEXIST' || !needsSetup()) return conflict()
+    return res.status(500).json({ error: 'Setup unavailable' })
+  }
+})
+
 // ── POST /login ───────────────────────────────────────────────────────
 
 router.post('/login', async (req, res) => {
@@ -67,7 +102,7 @@ router.post('/login', async (req, res) => {
     return
   }
 
-  const valid = await bcrypt.compare(password, creds.passwordHash)
+  const valid = await verifyPassword(password, creds.passwordHash)
   if (!valid) {
     res.status(401).json({ error: 'Invalid credentials' })
     return
@@ -92,12 +127,7 @@ router.put('/credentials', authMiddleware, async (req, res) => {
       return
     }
 
-    if (newPassword.length < 4) {
-      res.status(400).json({ error: 'Password must be at least 4 characters' })
-      return
-    }
-
-    const passwordHash = await bcrypt.hash(newPassword, 10)
+    const passwordHash = await hashPassword(newPassword, 10)
 
     writeCredentials({
       username: newUsername,

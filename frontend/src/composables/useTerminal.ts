@@ -1,4 +1,5 @@
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { tabTitle } from '../data/navigation'
+import { watchEffect, computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { HistoryEntry, Post, TerminalMode } from '../types'
 import { award, panel, pet, record, weather, weathers } from './world'
 import { playing, toggleMusic, changeTrack } from './radio'
@@ -29,6 +30,14 @@ export function useTerminal() {
   const tabHints = ref<string[]>([])
   const loading = ref(true)
   const mode = ref<TerminalMode>('home')
+  watchEffect(() => {
+    const site = siteConfig.value
+    const page = mode.value
+    const label = site.navItems.find(item => item.mode === page)?.label.trim()
+    const name = page === 'home' ? undefined : page === 'post-detail' ? currentPost.value?.title :
+      label || (page === 'lost' ? '404' : page === 'posts-list' ? 'Library' : page[0].toUpperCase() + page.slice(1))
+    document.title = tabTitle(site, name)
+  })
   const query = ref('')
   const cwd = computed(() => {
     if (mode.value === 'home') return '~'
@@ -63,8 +72,6 @@ export function useTerminal() {
     command.value = ''
     tabHints.value = []
     historyIndex = -1
-    document.title = next === 'home' ? siteConfig.value.title :
-      (next === 'lost' ? '404' : next === 'posts-list' ? 'Library' : next[0].toUpperCase() + next.slice(1)) + ' · ' + siteConfig.value.title
   }
 
   function home() {
@@ -110,7 +117,6 @@ export function useTerminal() {
     navigate('post-detail', '#/posts/' + encodeURIComponent(post.slug), fromHash)
     currentPost.value = post
     void record(post.slug)
-    document.title = post.title + ' · ' + siteConfig.value.title
   }
 
   function back() {

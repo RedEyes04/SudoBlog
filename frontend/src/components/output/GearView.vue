@@ -179,7 +179,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', keydown))
     <dialog ref="photo" aria-label="Gear photo" @click.self="photo?.close()" @touchstart.passive="touchStart" @touchend.passive="touchEnd">
       <div v-if="current" class="lightbox">
         <button class="close" aria-label="Close" @click="photo?.close()">×</button>
-        <div class="photo">
+        <div class="photo" :class="{ sunset: current.category === 'sports' }">
+          <span class="serial" aria-hidden="true">{{ categories[current.category] }} / {{ pad(selected + 1) }}</span>
+          <div class="orbit" aria-hidden="true"></div>
           <img v-if="imageFor(current,true)" :key="current.name" loading="lazy" :src="imageFor(current,true)" :alt="current.name"
             :class="{ pixel: !current.image || broken.has(current.image) }" @error="broken.add(current.image)" />
           <span v-else>Photo unavailable</span>
@@ -343,9 +345,29 @@ dialog::backdrop { background:#050719d9; }
   display:grid;
   place-items:center;
   height:min(55dvh,440px);
-  background:radial-gradient(ellipse,#524482ae,#0c1027e6),url('https://bucket.redeyes.top/2024/10/13/670ba3e8bea81.webp') center/cover;
+  position:relative; isolation:isolate; overflow:hidden;
+  --light:#70f7e4; --bloom:#3268a1; --horizon:#7a64c2;
+  background:radial-gradient(ellipse at 50% 43%,var(--bloom),transparent 67%),linear-gradient(#090f29,#222353 60%,var(--horizon) 78%,#171639 79%,#080d23);
 }
-.photo img { width:84%; height:78%; min-height:0; object-fit:contain; filter:drop-shadow(0 12px 20px #04051ba8); animation:switch .25s; }
+.photo.sunset { --light:#ffcf84; --bloom:#784681; --horizon:#d86984; }
+.serial { position:absolute; top:20px; left:20px; color:var(--light); font-size:12px; letter-spacing:.1em; text-transform:uppercase; }
+.photo::before, .photo::after { content:""; position:absolute; z-index:-1; }
+.photo::before {
+  inset:0;
+  background:radial-gradient(#dbeaff 1px, transparent 1.4px) 0 0/93px 103px, radial-gradient(#b9d8ff 1px,transparent 1.4px) 25px 8px/71px 57px;
+  mask-image:linear-gradient(transparent 8%,#0009 25%,#0004 66%,transparent 78%);
+}
+.photo::after {
+  inset:78% -55% -40%; transform-origin:top; transform:perspective(165px) rotateX(62deg);
+  background:linear-gradient(#b7a0ff66 1px,transparent 1px) 0 0/100% 22px,linear-gradient(90deg,#b7a0ff55 1px,transparent 1px) center/42px 100%;
+}
+.orbit {
+  position:absolute; bottom:7%; width:63%; height:12%; border-radius:50%; z-index:-1;
+  border:2px solid var(--light); background:#0c102b99; box-shadow:0 0 16px var(--light), inset 0 0 18px var(--light);
+  animation:glimmer 4s ease-in-out infinite alternate;
+}
+@keyframes glimmer { to { opacity:.65; scale:.95; } }
+.photo img { position:absolute; top:11%; z-index:0; width:82%; height:73%; min-height:0; object-fit:contain; filter:drop-shadow(0 12px 20px #04051ba8); animation:switch .25s; }
 .close,.caption button { min-width:42px; font-size:22px; }
 .close { position:absolute; top:12px; right:12px; background:#0b1025; z-index:1; border-radius:4px; }
 .caption { padding:18px; gap:.8em; text-align:center; }

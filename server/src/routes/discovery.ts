@@ -20,7 +20,7 @@ function catalog(req: Request) {
       description: data.summary || data.subtitle || content.replace(/<[^>]*>/g,'').slice(0,180),
       date: toDateStr(data.date), content, cover: data.cover }]
   }).sort((a,b) => b.date.localeCompare(a.date))
-  return { base, title: site.title || 'SudoBlog', description: site.bioEn || site.bio || site.title, posts }
+  return { site, base, title: site.title || 'SudoBlog', description: site.bioEn || site.bio || site.title, posts }
 }
 
 export function discovery(index: string) {
@@ -43,10 +43,13 @@ export function discovery(index: string) {
   router.get(['/', '/posts/:slug'], (req, res, next) => {
     const dev = !fs.existsSync(index)
     if (dev && req.path === '/') return next()
-    const { title, description, base, posts } = catalog(req)
+    const { site, title, description, base, posts } = catalog(req)
     const post = posts.find(p => p.slug === req.params.slug)
     const missing = req.path !== '/' && !post
-    const name = escape(missing ? '404' : post ? post.title + ' · ' + title : title)
+    const page = missing ? '404' : post?.title
+    const name = escape(page ? (site.pageTitleTemplate?.trim() || '{page} · {site}')
+      .replace(/\{(page|site)\}/g, (_, key) => key === 'page' ? page : title)
+      : site.homeTitle?.trim() || title)
     const desc = escape(post?.description || description)
     const url = escape(post?.url || base + '/')
     let cover = ''
@@ -62,7 +65,9 @@ export function discovery(index: string) {
       + desc + '"><meta property="og:type" content="' + (post ? 'article' : 'website') + '">' + (cover ? '<meta property="og:image" content="' + cover + '">' : '')
     const fallback = post ? '<article><h1>' + escape(post.title) + '</h1><pre>' + escape(post.content) + '</pre></article>'
       : posts.map(p => '<a href="' + escape(p.url) + '">' + escape(p.title) + '</a>').join(' ')
-    res.status(missing ? 404 : 200).send(html.replace(/<title>.*?<\/title>/, () => meta)
+    res.status(missing ? 404 : 200).send(html
+      .replace(/<link rel="icon"[^>]*>/, tag => site.favicon ? '<link rel="icon" href="' + escape(site.favicon) + '">' : tag)
+      .replace(/<title>.*?<\/title>/, () => meta)
       .replace('</body>', () => '<noscript>' + fallback + '</noscript></body>'))
   })
   return router

@@ -2,9 +2,9 @@ import { Router } from 'express'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import nodemailer from 'nodemailer'
+import { notify, testMail } from './mail.js'
 import { authMiddleware } from '../middleware/auth.js'
-import { readConfig } from './config.js'
+import { ownerEmail } from './comments.js'
 
 const router = Router()
 
@@ -34,36 +34,6 @@ function slugify(text: string): string {
     .replace(/^-|-$/g, '')
     || `friend-${Date.now()}`
 }
-
-async function sendNotificationEmail(applicant: { name: string; url: string; description: string }): Promise<void> {
-  const config = readConfig()
-  const smtp = config.smtp
-  if (!smtp || !smtp.host) return // SMTP not configured, skip
-
-  const transporter = nodemailer.createTransport({
-    host: smtp.host,
-    port: smtp.port,
-    secure: smtp.secure,
-    auth: { user: smtp.user, pass: smtp.pass },
-  })
-
-  const appUrl = applicant.url
-  const siteTitle = config.site?.title || 'SudoBlog'
-
-  await transporter.sendMail({
-    from: smtp.from,
-    to: smtp.to,
-    subject: `[${siteTitle}] 新的友链申请：${applicant.name}`,
-    text: [
-      '新的友链申请',
-      '名称：' + applicant.name,
-      '链接：' + appUrl,
-      '描述：' + applicant.description,
-      '请前往后台审核该申请。',
-    ].join('\n'),
-  })
-}
-
 
 interface FriendRecord {
   id: string
@@ -134,9 +104,9 @@ router.post('/apply', (req, res) => {
     friends.push(record)
     writeFriends(friends)
 
-    // Send email notification (non-blocking, errors logged but don't fail the request)
-    sendNotificationEmail({ name: record.name, url: record.url, description: record.description })
-      .catch(err => console.error('Failed to send notification email:', err))
+    notify('notifyFriends', ownerEmail, [
+      '收到一条新的友链申请', '名称 ' + record.name, '链接 ' + record.url, '描述 ' + record.description,
+    ])
 
     res.status(201).json({ success: true, message: 'Application submitted for review' })
   } catch (err) {
@@ -234,34 +204,6 @@ router.delete('/:id', authMiddleware, (req, res) => {
 })
 
 /** POST /api/friends/test-mail — Admin: test SMTP email delivery */
-router.post('/test-mail', authMiddleware, async (_req, res) => {
-  try {
-    const config = readConfig()
-    const smtp = config.smtp
-    if (!smtp || !smtp.host) {
-      res.status(400).json({ error: 'Configure an SMTP server in Settings first.' })
-      return
-    }
-
-    const transporter = nodemailer.createTransport({
-      host: smtp.host,
-      port: smtp.port,
-      secure: smtp.secure,
-      auth: { user: smtp.user, pass: smtp.pass },
-    })
-
-    await transporter.sendMail({
-      from: smtp.from,
-      to: smtp.to,
-      subject: `[${config.site?.title || 'SudoBlog'}] 测试邮件`,
-      html: '<p>这是一封来自 SudoBlog 的测试邮件。如果你收到此邮件，说明 SMTP 配置正确 ✅</p>',
-    })
-
-    res.json({ success: true, message: 'Test email sent' })
-  } catch (err) {
-    console.error('Test mail failed:', err)
-    res.status(500).json({ error: `Could not send email — ${err instanceof Error ? err.message : 'Unknown error'}` })
-  }
-})
+router.post('/test-mail', authMiddleware, testMail(ownerEmail))
 
 export default router

@@ -33,6 +33,7 @@ Thumbs.db
 
 # Credentials (contains password hash)
 data/credentials.json
+setup-code.txt
 data/smtp.json
 
 # Logs
@@ -44,4 +45,7 @@ npm-debug.log*
 .eslintcache
 
 data/analytics.json*
+data/comments.json*
 data/versions/
+.sudoblog-update.lock
+.sudoblog-update.*/

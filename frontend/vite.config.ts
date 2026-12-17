@@ -21,7 +21,7 @@ export default defineConfig({
   },
   server: {
     fs: {
-      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/data/*.json', '**/src/content/posts/**'],
+      deny: ['**/setup-code.txt', '.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/data/*.json', '**/src/content/posts/**'],
     },
     proxy: {
       '^/(rss\\.xml|sitemap\\.xml|robots\\.txt|posts/)': { target: 'http://localhost:3456', changeOrigin: false },

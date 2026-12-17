@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import PixelLab from '../PixelLab.vue'
-import { useComments } from '../../composables/useComments'
+import CommentBoard from '../CommentBoard.vue'
 import { onMounted, ref, computed } from 'vue'
 import type { Project } from '../../types'
 import { githubUsername } from '../../data/projects'
 
 const props = defineProps<{
   projects: Project[]
-  twikooEnvId?: string
 }>()
 
 const visible = ref(false)
@@ -91,7 +90,6 @@ function cellClass(level: number): string {
   return 'cell-4'
 }
 
-useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
 
 </script>
 
@@ -193,7 +191,7 @@ useComments(props.twikooEnvId, '#tcomment-projects', '/projects')
 
       <hr class="divider" />
 
-      <div id="tcomment-projects" class="comment-section" />
+      <CommentBoard page="/projects" class="comment-section" />
     </div>
   </div>
 </template>

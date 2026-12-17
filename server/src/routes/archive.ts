@@ -1,4 +1,4 @@
-import { validGear } from './config.js'
+import { validGear, validDisplaySettings } from './config.js'
 import express, { Router } from 'express'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -42,8 +42,12 @@ function entries(dir: string, ext: RegExp) {
     .filter(f => f.isFile() && ext.test(f.name))
     .map(f => ({ name: f.name, body: fs.readFileSync(path.join(dir, f.name), 'base64') }))
 }
-const keys = ['title','username','hostname','avatar','name','bio','bioEn','beian','twikooEnvId','githubUsername']
-const publicSite = (site: Record<string,unknown>) => Object.fromEntries(keys.filter(k => typeof site[k] === 'string').map(k => [k,site[k]]))
+const keys = ['title','username','hostname','avatar','thumbnail','name','bio','bioEn','beian','twikooEnvId','githubUsername','navMode','navBrand','homeTitle','pageTitleTemplate','favicon']
+const publicSite = (site: Record<string,unknown>) => ({
+  ...Object.fromEntries(keys.filter(k => typeof site[k] === 'string').map(k => [k,site[k]])),
+  navHint: site.navHint,
+  navItems: Array.isArray(site.navItems) ? site.navItems.map(({ mode, label, visible }) => ({ mode, label, visible })) : undefined,
+})
 router.get('/', (_req,res) => {
   const settings = read(config, {})
   res.attachment('sudoblog-' + new Date().toISOString().slice(0,10) + '.json').json({
@@ -59,7 +63,7 @@ router.post('/', express.json({limit:'100mb'}), (req,res) => {
   const originals = new Map<string, Buffer | null>()
   const b = req.body
   try {
-    if (b.format !== 'sudoblog/1' || typeof b.site?.title !== 'string' || typeof b.asciiBanner !== 'string') throw Error()
+    if (!validDisplaySettings(b.site) || b.format !== 'sudoblog/1' || typeof b.site?.title !== 'string' || typeof b.asciiBanner !== 'string') throw Error()
     const current = read(config, {})
     if (b.gear !== undefined) {
       if (!validGear(b.gear)) throw Error()

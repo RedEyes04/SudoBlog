@@ -12,6 +12,17 @@ export interface AuthRequest extends Request {
   user?: { username: string }
 }
 
+export function authenticatedUser(req: Request): AuthRequest['user'] {
+  const header = req.headers.authorization
+  if (!header?.startsWith('Bearer ')) return
+  try {
+    const decoded = jwt.verify(header.slice(7), jwtSecret, { algorithms: ['HS256'] })
+    if (typeof decoded !== 'string' && typeof decoded.username === 'string' && decoded.username) {
+      return { username: decoded.username }
+    }
+  } catch { /* Optional authentication treats expired sessions as signed out. */ }
+}
+
 export function authMiddleware(
   req: AuthRequest,
   res: Response,
@@ -24,14 +35,11 @@ export function authMiddleware(
     return
   }
 
-  const token = authHeader.split(' ')[1]
-
-  try {
-    const decoded = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] }) as { username: string }
-    if (!decoded.username || typeof decoded.username !== 'string') throw new Error('Invalid user')
-    req.user = { username: decoded.username }
-    next()
-  } catch {
+  const user = authenticatedUser(req)
+  if (!user) {
     res.status(401).json({ error: 'Invalid or expired token' })
+    return
   }
+  req.user = user
+  next()
 }

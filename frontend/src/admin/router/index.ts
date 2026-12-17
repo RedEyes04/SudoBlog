@@ -40,6 +40,10 @@ export function createAdminRouter(basePath: string) {
             component: () => import('../views/Friends.vue'),
           },
           {
+            path: 'comments',
+            component: () => import('../views/Comments.vue'),
+          },
+          {
             path: 'applications',
             name: 'Applications',
             component: () => import('../views/Applications.vue'),

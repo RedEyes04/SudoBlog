@@ -1,3 +1,4 @@
+import type { DisplaySettings } from '../data/navigation'
 export interface Post {
   slug: string
   title: string
@@ -34,16 +35,16 @@ export interface Friend {
   status?: 'pending' | 'approved' | 'rejected'
 }
 
-export interface SiteConfig {
+export interface SiteConfig extends DisplaySettings {
   title: string
   username: string
   hostname: string
   avatar: string
+  thumbnail?: string
   bio: string
   bioEn?: string
   name: string
   beian?: string
-  twikooEnvId?: string
   githubUsername?: string
 }
 

@@ -14,6 +14,7 @@ import imagesRoutes from './routes/images.js'
 import githubRoutes from './routes/github.js'
 import projectsRoutes from './routes/projects.js'
 
+import comments from './routes/comments.js'
 import insights from './routes/insights.js'
 import archive from './routes/archive.js'
 import { discovery } from './routes/discovery.js'
@@ -21,6 +22,7 @@ import { discovery } from './routes/discovery.js'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const app = express()
+if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY)
 const PORT = parseInt(process.env.PORT || '3456', 10)
 
 // Middleware
@@ -46,6 +48,7 @@ app.use('/api/config', configRoutes)
 app.use('/api/images', imagesRoutes)
 app.use('/api/github', githubRoutes)
 app.use('/api/projects', projectsRoutes)
+app.use('/api/comments', comments)
 app.use('/api/insights', insights)
 // Health check
 app.get('/api/health', (_req, res) => {

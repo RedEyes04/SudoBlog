@@ -11,8 +11,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => !!token.value)
 
-  async function login(username: string, password: string) {
-    const { data } = await api.post('/auth/login', { username, password })
+  async function login(username: string, password: string, setup = false) {
+    const { data } = await api.post(setup ? '/auth/setup' : '/auth/login', { username, password })
     if (data.success) {
       token.value = data.token
       localStorage.setItem('admin_token', data.token)

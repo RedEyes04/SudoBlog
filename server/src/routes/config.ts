@@ -10,19 +10,47 @@ function dataPath(): string {
   return path.resolve(process.cwd(), '..', 'data', 'config.json')
 }
 
+const destinations = ['home','posts-list','projects','gear','friends','about','guestbook']
+
+export function validDisplaySettings(site: Record<string, unknown>) {
+  if (!site || typeof site !== 'object' || Array.isArray(site)) return false
+  if (site.navMode !== undefined && (typeof site.navMode !== 'string' || !['auto','fixed','hidden'].includes(site.navMode))) return false
+  if (site.navHint !== undefined && typeof site.navHint !== 'boolean') return false
+  for (const [key, limit] of Object.entries({ navBrand:48, homeTitle:120, pageTitleTemplate:120, favicon:2048, thumbnail:2048 })) {
+    const value = site[key]
+    if (value !== undefined && (typeof value !== 'string' || value.length > limit)) return false
+  }
+  for (const url of [site.favicon, site.thumbnail]) {
+    if (url && !/^(?:https?:\/\/[^/\s\\]|\/(?!\/))[^\s\\]*$/i.test(String(url))) return false
+  }
+  const items = site.navItems
+  if (items === undefined) return true
+  if (!Array.isArray(items) || items.length > destinations.length) return false
+  const remaining = new Set(destinations)
+  return items.every(item => item && remaining.delete(item.mode) &&
+    typeof item.visible === 'boolean' && typeof item.label === 'string' && item.label.length <= 24 &&
+    Object.keys(item).every(k => ['mode','label','visible'].includes(k)))
+}
+
 interface SiteConfig {
+  homeTitle?: string
+  pageTitleTemplate?: string
+  favicon?: string
   title: string
   username: string
   hostname: string
   avatar: string
+  thumbnail?: string
   name: string
   bio: string
   bioEn?: string
   beian: string
-  twikooEnvId?: string
 }
 
 export interface SmtpConfig {
+  notifyComments?: boolean
+  notifyReplies?: boolean
+  notifyFriends?: boolean
   host: string
   port: number
   secure: boolean
@@ -60,7 +88,6 @@ export function readSiteConfig(): ConfigData {
         name: '',
         bio: '',
         beian: '',
-        twikooEnvId: '',
       },
       asciiBanner: '',
     }
@@ -120,6 +147,7 @@ router.put('/', authMiddleware, (req, res) => {
     }
     // Merge site fields
     if (req.body.site) {
+      if (!validDisplaySettings(req.body.site)) return res.status(400).json({error:'Invalid display settings'})
       config.site = { ...config.site, ...req.body.site }
     }
 
@@ -136,6 +164,9 @@ router.put('/', authMiddleware, (req, res) => {
     // Merge SMTP fields
     if (req.body.smtp) {
       const smtp = req.body.smtp
+      for (const key of ['notifyComments','notifyReplies','notifyFriends']) {
+        if (smtp[key] !== undefined && typeof smtp[key] !== 'boolean') return res.status(400).json({error:'Invalid notification setting'})
+      }
       config.smtp = { ...config.smtp, ...smtp, pass: smtp.pass || config.smtp?.pass || '' }
     }
 
@@ -147,18 +178,28 @@ router.put('/', authMiddleware, (req, res) => {
   }
 })
 
+// ANSI Shadow ships an empty apostrophe glyph. Supply the missing seven rows
+// before FIGlet lays out the text so spacing and multiline banners still work.
+const bannerFont = 'ANSI Shadow'
+figlet.loadFontSync(bannerFont)
+const shadow = figlet.figFonts[bannerFont]
+if (!shadow[39]?.some(row => row.trim())) {
+  shadow[39] = [' ██╗ ', ' ██║ ', '▐█╔╝ ', '╚═╝  ', '     ', '     ', '     ']
+}
+
 /** POST /api/config/ascii — Admin: generate ASCII art from text */
 router.post('/ascii', authMiddleware, (req, res) => {
   try {
-    const { text, font = 'ANSI Shadow' } = req.body
+    const { text, font = bannerFont } = req.body
 
     if (!text || typeof text !== 'string') {
       res.status(400).json({ error: 'Text is required' })
       return
     }
 
+    const input = font === bannerFont ? text.replace(/[‘’＇]/g, "'") : text
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    figlet.text(text, { font } as any, (err, result) => {
+    figlet.text(input, { font } as any, (err, result) => {
       if (err) {
         res.status(400).json({ error: `Failed to generate: ${err.message}` })
         return
