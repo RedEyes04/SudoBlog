@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="80" viewBox="0 0 420 40" role="img" shape-rendering="crispEdges"><title>vim friends.md</title>
+<path d="M0 40V6H3V3H6V0H414V3H417V6H420V40Z" fill="#171c39" />
+<path d="M11 1h4v4h-1v2h-1v1h-1v1h-1v4h-1v1H8v1H7v-4H5V9H1V8h1V6h1V5h4V4h1V3h1V2h2z M10 4v1H9v2h2V6h1V4z M3 11h2v2H4v1H2v1H1v-2h1v-1h1z" fill="#ffba7e" transform="translate(14 12)" fill-rule="evenodd"/>
+<text x="41" y="25" fill="#e3e6ff" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="bold" shape-rendering="geometricPrecision"><tspan fill="#ffba7e">$ </tspan>vim friends.md</text>
+<rect x="370" y="16" width="7" height="7" fill="#6af8d5" />
+<rect x="384" y="16" width="7" height="7" fill="#facc8f" />
+<rect x="398" y="16" width="7" height="7" fill="#fa88af" />
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="80" viewBox="0 0 420 40" role="img" shape-rendering="crispEdges"><title>passport</title>
+<path d="M0 40V6H3V3H6V0H414V3H417V6H420V40Z" fill="#171c39" />
+<path d="M1 3h4v1h2v1h2V4h2V3h4v10h-4v1H9v1H7v-1H5v-1H1z M3 5v6h3v1h1V7H6V6H5V5z M13 5h-2v1h-1v1H9v5h1v-1h3z" fill="#56dfc6" transform="translate(14 12)" fill-rule="evenodd"/>
+<text x="41" y="25" fill="#e3e6ff" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="bold" shape-rendering="geometricPrecision"><tspan fill="#56dfc6">$ </tspan>passport</text>
+<rect x="370" y="16" width="7" height="7" fill="#6af8d5" />
+<rect x="384" y="16" width="7" height="7" fill="#facc8f" />
+<rect x="398" y="16" width="7" height="7" fill="#fa88af" />
+</svg>

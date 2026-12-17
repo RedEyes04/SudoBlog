@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="80" viewBox="0 0 420 40" role="img" shape-rendering="crispEdges"><title>gear</title>
+<path d="M0 40V6H3V3H6V0H414V3H417V6H420V40Z" fill="#171c39" />
+<path d="M0 3h6v1h1v1h8v2H3v1H2v2H1v3H0z M4 8h12v2h-1v2h-1v2H2v-2h1v-2h1z" fill="#ffb879" transform="translate(14 12)" fill-rule="evenodd"/>
+<text x="41" y="25" fill="#e3e6ff" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="bold" shape-rendering="geometricPrecision"><tspan fill="#ffb879">$ </tspan>gear</text>
+<rect x="370" y="16" width="7" height="7" fill="#6af8d5" />
+<rect x="384" y="16" width="7" height="7" fill="#facc8f" />
+<rect x="398" y="16" width="7" height="7" fill="#fa88af" />
+</svg>

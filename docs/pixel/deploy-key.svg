@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="76" viewBox="0 0 140 38" role="img" shape-rendering="crispEdges"><title>DEPLOY</title>
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#343353" transform="translate(0 4)"/>
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#ffba7e" />
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#121932" transform="translate(2 2) scale(.9714 .882)"/>
+<path d="M11 1h4v4h-1v2h-1v1h-1v1h-1v4h-1v1H8v1H7v-4H5V9H1V8h1V6h1V5h4V4h1V3h1V2h2z M10 4v1H9v2h2V6h1V4z M3 11h2v2H4v1H2v1H1v-2h1v-1h1z" fill="#ffba7e" transform="translate(23 9)" fill-rule="evenodd"/>
+<text x="48" y="22" fill="#ffba7e" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="14" letter-spacing="1" font-weight="bold" shape-rendering="geometricPrecision">DEPLOY</text>
+</svg>

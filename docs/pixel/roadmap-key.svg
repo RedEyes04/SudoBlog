@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="76" viewBox="0 0 140 38" role="img" shape-rendering="crispEdges"><title>ROADMAP</title>
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#343353" transform="translate(0 4)"/>
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#fb8dad" />
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#121932" transform="translate(2 2) scale(.9714 .882)"/>
+<path d="M2 3h4v1h1v1h2V4h1V3h4v1h1v1h1v4h-1v1h-1v1h-1v1h-1v1h-2v1H9v1H7v-1H6v-1H4v-1H3v-1H2v-1H1V9H0V5h1V4h1z M3 5v1H2v2h1V7h1V6h2V5z" fill="#fb8dad" transform="translate(19 9)" fill-rule="evenodd"/>
+<text x="44" y="22" fill="#fb8dad" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="14" letter-spacing="1" font-weight="bold" shape-rendering="geometricPrecision">ROADMAP</text>
+</svg>

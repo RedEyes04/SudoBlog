@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="76" viewBox="0 0 140 38" role="img" shape-rendering="crispEdges"><title>TOUR</title>
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#343353" transform="translate(0 4)"/>
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#56dfc6" />
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#121932" transform="translate(2 2) scale(.9714 .882)"/>
+<path d="M1 3h4v1h2v1h2V4h2V3h4v10h-4v1H9v1H7v-1H5v-1H1z M3 5v6h3v1h1V7H6V6H5V5z M13 5h-2v1h-1v1H9v5h1v-1h3z" fill="#56dfc6" transform="translate(33 9)" fill-rule="evenodd"/>
+<text x="58" y="22" fill="#56dfc6" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="14" letter-spacing="1" font-weight="bold" shape-rendering="geometricPrecision">TOUR</text>
+</svg>

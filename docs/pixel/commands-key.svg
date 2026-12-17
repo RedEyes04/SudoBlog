@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="76" viewBox="0 0 140 38" role="img" shape-rendering="crispEdges"><title>COMMANDS</title>
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#343353" transform="translate(0 4)"/>
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#67d5ff" />
+<path d="M4 0H136V2H138V4H140V30H138V32H136V34H4V32H2V30H0V4H2V2H4Z" fill="#121932" transform="translate(2 2) scale(.9714 .882)"/>
+<path d="M0 2h16v12H0z M1 4v9h14V4z M3 6h2v1h1v1h1v1H6v1H5v1H3V9h2V8H3z M8 10h5v1H8z" fill="#67d5ff" transform="translate(14 9)" fill-rule="evenodd"/>
+<text x="39" y="22" fill="#67d5ff" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="14" letter-spacing="1" font-weight="bold" shape-rendering="geometricPrecision">COMMANDS</text>
+</svg>

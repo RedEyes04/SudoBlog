@@ -1,64 +1,82 @@
-# SudoBlog
+<a id="top"></a>
 
-中文 · [English](README_EN.md)
+<p align="center">
+  <img width="100%" src="docs/pixel/rooftop.svg" alt="SudoBlog — 一座随当地时间变换天色的像素城市，一个可以自己托管的终端博客。">
+</p>
 
-**在像素屋顶打开终端，写文章、逛友链、摸摸猫。**
+<p align="center">
+  <strong>一座随当地时间变换天色的像素城市，一个可以自己托管的终端博客。</strong><br>
+  <sub><b>简体中文</b>　·　<a href="README_EN.md">English</a>　·　Built by <a href="https://github.com/RedEyes04">REDEYES</a></sub>
+</p>
 
-SudoBlog 是一个可自托管的像素风终端博客。屋顶的天色随访客本地时间变化，文章、项目和友链都能用命令打开。也可以直接点击首页菜单，或把鼠标移到屏幕顶部唤出导航。
-
-![SudoBlog 首页，像素城市上空亮着一轮月亮，屋顶的猫蹲在终端旁](docs/screenshots/home.webp)
-
-[界面导览](#tour) · [部署到宝塔](#deploy) · [本地启动](#local) · [后台与备份](#admin) · [命令表](#commands) · [开发计划](#roadmap) · [开发参考](#dev)
+<p align="center">
+  <a href="#tour"><img src="docs/pixel/tour-key.svg" width="144" alt="漫游博客"></a>
+  <a href="#commands"><img src="docs/pixel/commands-key.svg" width="144" alt="终端命令"></a>
+  <a href="#deploy"><img src="docs/pixel/deploy-key.svg" width="144" alt="构建部署"></a>
+  <a href="#roadmap"><img src="docs/pixel/roadmap-key.svg" width="144" alt="开发计划"></a>
+</p>
 
 <a id="tour"></a>
-## 从屋顶出发
 
-```console
-visitor@sudoblog ~ $ cd posts
-visitor@sudoblog ~/posts $ search #Hexo
-```
+## <img src="docs/pixel/book.svg" width="27" height="27" alt="" align="absmiddle"> 从屋顶出发
 
-在文章库里按年份或标签浏览，也可以搜索正文。读到一半关掉页面，下次还能接着那个位置读。回到首页后，可以换几条命令，去看看别的地方。
+输入 `cd posts` 翻文章，`search #Hexo` 找标签，`vim 1` 打开第一篇。读到一半关掉页面，下次回来还能接着读。也可以直接点击菜单，或把鼠标移到顶部唤出导航。
 
-| `vim about.md` · 关于 | `vim friends.md` · 友链 |
-| --- | --- |
-| ![关于页的像素书桌、双语简介与技术栈](docs/screenshots/about.webp) | ![友链页的像素列车、站点列表和申请按钮](docs/screenshots/friends.webp) |
-| 在像素书桌旁切换中英文简介，翻看技术栈。 | 选一站或随机出发，访问朋友的博客，也可以申请友链。 |
+<p align="center">
+  <img width="49%" src="docs/pixel/tab-home.svg" alt=""> <img width="49%" src="docs/pixel/tab-commands.svg" alt=""><br>
+  <a href="docs/screenshots/home.webp"><img width="49%" src="docs/screenshots/home.webp" alt="SudoBlog 首页，像素城市上空亮着一轮月亮，屋顶的猫蹲在终端旁"></a> <a href="docs/screenshots/commands.webp"><img width="49%" src="docs/screenshots/commands.webp" alt="展开 More commands 后的终端首页"></a>
+</p>
 
-| `project` · 项目 | `gear` · 装备 |
-| --- | --- |
-| ![项目页的像素工作台与 GitHub 贡献日历](docs/screenshots/projects.webp) | ![装备间展示 iPhone 的像素图与装备清单](docs/screenshots/gear.webp) |
-| 查看全部项目、置顶项目和 GitHub 贡献日历。 | 用方向键或滑动切换装备，点击展台查看原图。 |
+**在书桌边认识站长，坐上列车去串门。** 打开 `vim about.md` 切换中英文简介。用 `vim friends.md` 选一个站点，或让列车随机带你去朋友的博客。
+
+<p align="center">
+  <img width="49%" src="docs/pixel/tab-about.svg" alt=""> <img width="49%" src="docs/pixel/tab-friends.svg" alt=""><br>
+  <a href="docs/screenshots/about.webp"><img width="49%" src="docs/screenshots/about.webp" alt="关于页的像素书桌、双语简介与技术栈"></a> <a href="docs/screenshots/friends.webp"><img width="49%" src="docs/screenshots/friends.webp" alt="友链页的像素列车、站点列表和申请按钮"></a>
+</p>
+
+**看看站长做了什么，平时用什么。** 在 `project` 里翻项目和 GitHub 贡献日历。进入 `gear`，用方向键或滑动切换装备，点开展台看实拍。
+
+<p align="center">
+  <img width="49%" src="docs/pixel/tab-projects.svg" alt=""> <img width="49%" src="docs/pixel/tab-gear.svg" alt=""><br>
+  <a href="docs/screenshots/projects.webp"><img width="49%" src="docs/screenshots/projects.webp" alt="项目页的像素工作台与 GitHub 贡献日历"></a> <a href="docs/screenshots/gear.webp"><img width="49%" src="docs/screenshots/gear.webp" alt="装备间展示 iPhone 的像素图与装备清单"></a>
+</p>
 
 <details>
-<summary>展开终端命令、猫咪、磁带播放器和旅行记录</summary>
+<summary><b>屋顶彩蛋　·　摸猫、听磁带、集印章</b></summary>
 
-![展开 More commands 后的终端首页](docs/screenshots/commands.webp)
+试试 `cat pet`，再输入 `music play` 放一盘磁带。如果想看流星，敲一下 `weather meteor`。
 
-输入 `help` 看命令列表，用 **Tab** 补全，按 **Ctrl+K / ⌘K** 搜索。想换个天色，可以试试 `weather rain` 或 `weather meteor`。
+<p align="center">
+  <img width="49%" src="docs/pixel/tab-cat.svg" alt=""> <img width="49%" src="docs/pixel/tab-music.svg" alt=""><br>
+  <a href="docs/screenshots/cat.webp"><img width="49%" src="docs/screenshots/cat.webp" alt="像素猫面板提供抚摸、喂食和睡觉按钮"></a> <a href="docs/screenshots/music.webp"><img width="49%" src="docs/screenshots/music.webp" alt="磁带播放器提供播放控制和音量调节"></a>
+</p>
 
-| `cat` · 屋顶的猫 | `music` · 磁带播放器 |
-| --- | --- |
-| ![像素猫面板提供抚摸、喂食和睡觉按钮](docs/screenshots/cat.webp) | ![磁带播放器提供播放控制和音量调节](docs/screenshots/music.webp) |
-| 摸摸它，喂它吃东西，或者让它睡一会儿。 | 播放一盘磁带，给阅读留一点背景音乐。 |
+访问朋友的博客后，打开 `passport` 看新盖的印章。输入 `achievements` 查看解锁的成就。两份记录都存在当前浏览器里。
 
-| `passport` · 旅行护照 | `achievements` · 成就 |
-| --- | --- |
-| ![旅行护照显示已访问站点的印章](docs/screenshots/passport.webp) | ![成就面板列出已解锁和待解锁的成就](docs/screenshots/achievements.webp) |
-| 访问友链站点，给自己的护照盖个章。 | 读文章、摸猫、逛友链时解锁成就。 |
+<p align="center">
+  <img width="49%" src="docs/pixel/tab-passport.svg" alt=""> <img width="49%" src="docs/pixel/tab-achievements.svg" alt=""><br>
+  <a href="docs/screenshots/passport.webp"><img width="49%" src="docs/screenshots/passport.webp" alt="旅行护照显示已访问站点的印章"></a> <a href="docs/screenshots/achievements.webp"><img width="49%" src="docs/screenshots/achievements.webp" alt="成就面板列出已解锁和待解锁的成就"></a>
+</p>
 
 </details>
 
-前台使用 Vue 3、TypeScript 和 Canvas。Express 提供网页、后台和 API。文章存为 Markdown，配置存为 JSON，无需另装数据库。
-
 <a id="roadmap"></a>
-## 还在开发
 
-- **装备像素画** · 装备间已经可以展示像素图和照片。接下来会给更多型号补专属像素画，也在做新增装备时更方便的配图流程。
-- **写作时上传到自定义图床** · 计划在编辑器里选择图片或粘贴截图，上传到自己配置的图床，再把返回的图片链接插入文章。
+## <img src="docs/pixel/heart.svg" width="27" height="27" alt="" align="absmiddle"> 正在开发
+
+- **装备像素画**　为更多型号绘制专属像素图，让站长添加新装备时更方便地给它配图。
+- **自定义图床**　在编辑器中选择图片或粘贴截图，上传到自己配置的图床，再把返回的链接插入文章。
+
+前台用 Vue 3、TypeScript 和 Canvas 绘制。Express 提供网页和 API，文章保存在 Markdown 文件里，配置保存在 JSON 文件里。
+
+[本地启动](#local)　·　[后台管理](#admin)　·　[开发参考](#dev)
 
 <a id="commands"></a>
-## 访客端命令
+
+## <img src="docs/pixel/folder.svg" width="27" height="27" alt="" align="absmiddle"> 访客端命令
+
+<details>
+<summary><b>展开完整命令表与快捷键</b></summary>
 
 | 命令 | 说明 |
 |------|------|
@@ -102,10 +120,11 @@ visitor@sudoblog ~/posts $ search #Hexo
 }
 ```
 
----
+</details>
 
 <a id="admin"></a>
-## 后台功能
+
+## <img src="docs/pixel/disk.svg" width="27" height="27" alt="" align="absmiddle"> 后台功能
 
 - 仪表盘按 UTC 日历展示近 14 天浏览量和访客数。访客数按浏览器随机标识去重，服务端仅保留当天的标识摘要，统计文件为 `data/analytics.json`。
 - Markdown 支持实时预览。未提交编辑会在当前浏览器自动保存，重新打开同一篇文章时可恢复。每篇文章在 `data/versions/` 最多保留 15 份旧版本。加载历史版本后需手动保存才会生效。
@@ -122,10 +141,9 @@ visitor@sudoblog ~/posts $ search #Hexo
 
 站点设置保存在 `data/config.json`，邮件和管理员凭据单独存储。
 
----
-
 <a id="local"></a>
-## 快速开始
+
+## <img src="docs/pixel/terminal.svg" width="27" height="27" alt="" align="absmiddle"> 快速开始
 
 需要 Node.js 20.19+。
 
@@ -153,10 +171,9 @@ npm run dev                                 # localhost:5173
 
 同一个 Vue 应用同时服务博客和后台 —— `main.ts` 根据 URL 挂载对应应用。首次登录后可前往「系统设置」修改管理员用户名和密码。
 
----
-
 <a id="dev"></a>
-## 测试和运行时数据
+
+## <img src="docs/pixel/code.svg" width="27" height="27" alt="" align="absmiddle"> 测试和运行时数据
 
 安装前后端依赖后，在仓库根目录运行 `npm test`，执行隔离的接口测试和前端类型检查。用 `npm run build` 构建前端，`npm --prefix server run build` 编译后端。
 
@@ -165,7 +182,8 @@ npm run dev                                 # localhost:5173
 生产环境请配置随机的 `JWT_SECRET`。留空或使用示例值时，服务每次启动都会生成新密钥，旧会话随之失效。
 
 <a id="deploy"></a>
-## 构建部署
+
+## <img src="docs/pixel/launch.svg" width="27" height="27" alt="" align="absmiddle"> 构建部署
 
 ### 本地构建
 
@@ -198,9 +216,11 @@ docker compose up -d
 
 建议设置 `SITE_URL=https://你的域名`，用于文章规范网址、RSS 和站点地图。Nginx 可将整站代理到运行生产构建的 Express，保留原始 Host。若单独托管静态资源，请同时将 `/api`、`/images`、`/posts/`、`/rss.xml`、`/sitemap.xml`、`/robots.txt` 代理给后端，并将构建文件放入 `server/public/`。
 
----
 
-## 项目结构
+<details>
+<summary><b>查看项目结构、API 和技术栈</b></summary>
+
+### 项目结构
 
 ```
 ├── frontend/src/
@@ -221,9 +241,8 @@ docker compose up -d
 └── public/images/          # 上传的图片
 ```
 
----
 
-## API
+### API
 
 认证使用 JWT。需登录的接口带 Bearer token。
 
@@ -255,17 +274,13 @@ PUT    /api/config                更新配置
 POST   /api/config/ascii          生成 ASCII 字
 ```
 
----
 
-## 技术栈
+### 技术栈
 
 Vue 3 / TypeScript / Vite / Pinia / Vue Router / Naive UI / TipTap / Express / gray-matter / multer / nodemailer / figlet / JWT / bcryptjs
 
----
 
----
-
-## 文章格式
+### 文章格式
 
 文章存储在 `posts/` 目录，使用 Markdown + YAML frontmatter：
 
@@ -295,10 +310,14 @@ pinned: true
 | `summary` | string | 文章摘要 |
 | `pinned` | boolean | 置顶：`true` 置顶，列表优先显示 ⭐️ |
 
----
+
+</details>
 
 MIT
 
----
-
 致谢：终端设计灵感来自 [Cveinnt/LiveTerm](https://github.com/Cveinnt/LiveTerm)，后者基于 [M4TT72/Terminal](https://github.com/m4tt72/terminal)。
+
+<p align="center">
+  <a href="#top"><img src="docs/pixel/footer.svg" width="100%" alt="回到顶部"></a><br>
+  <a href="#top"><code>cd ~</code></a>
+</p>

@@ -1,64 +1,82 @@
-# SudoBlog
+<a id="top"></a>
 
-[中文](README.md) · English
+<p align="center">
+  <img width="100%" src="docs/pixel/rooftop.svg" alt="SudoBlog — A self-hosted terminal blog with a pixel skyline that follows your local time.">
+</p>
 
-**Open a terminal on a pixel rooftop. Read a post, visit a friend, or pet the cat.**
+<p align="center">
+  <strong>A self-hosted terminal blog with a pixel skyline that follows your local time.</strong><br>
+  <sub><a href="README.md">简体中文</a>　·　<b>English</b>　·　Built by <a href="https://github.com/RedEyes04">REDEYES</a></sub>
+</p>
 
-SudoBlog is a self-hosted terminal blog with a pixel skyline that changes with the visitor's local time. Open posts, projects, and friends' blogs by typing commands, using the home menu, or moving the pointer to the top edge to reveal navigation.
-
-![SudoBlog home screen with a terminal, a pixel skyline, and a cat on the roof](docs/screenshots/home.webp)
-
-[Screenshot tour](#tour) · [Deployment](#deploy) · [Local setup](#local) · [Admin and backups](#admin) · [Commands](#commands) · [Roadmap](#roadmap) · [Development](#dev)
+<p align="center">
+  <a href="#tour"><img src="docs/pixel/tour-key.svg" width="144" alt="Site tour"></a>
+  <a href="#commands"><img src="docs/pixel/commands-key.svg" width="144" alt="Commands"></a>
+  <a href="#deploy"><img src="docs/pixel/deploy-key.svg" width="144" alt="Deployment"></a>
+  <a href="#roadmap"><img src="docs/pixel/roadmap-key.svg" width="144" alt="Roadmap"></a>
+</p>
 
 <a id="tour"></a>
-## Explore from the rooftop
 
-```console
-visitor@sudoblog ~ $ cd posts
-visitor@sudoblog ~/posts $ search #Hexo
-```
+## <img src="docs/pixel/book.svg" width="27" height="27" alt="" align="absmiddle"> Start on the rooftop
 
-Browse posts by year or tag, search the full text, and pick up where you left off. Back at the home prompt, try another command to explore the site.
+Type `cd posts` to browse, `search #Hexo` to filter by tag, and `vim 1` to open the first post. The browser remembers your place. You can also click the menu or move the pointer to the top edge to reveal navigation.
 
-| `vim about.md` · About | `vim friends.md` · Friends |
-| --- | --- |
-| ![About page with a pixel desk, bilingual bio, and tech stack](docs/screenshots/about.webp) | ![Friends page with a pixel train, a list of stops, and a link request button](docs/screenshots/friends.webp) |
-| Visit the pixel desk, switch bio languages, and browse the author's tools. | Choose a stop or take a random trip to a friend's blog. You can also request a link. |
+<p align="center">
+  <img width="49%" src="docs/pixel/tab-home.svg" alt=""> <img width="49%" src="docs/pixel/tab-commands.svg" alt=""><br>
+  <a href="docs/screenshots/home.webp"><img width="49%" src="docs/screenshots/home.webp" alt="SudoBlog home screen with a terminal, a pixel skyline, and a cat on the roof"></a> <a href="docs/screenshots/commands.webp"><img width="49%" src="docs/screenshots/commands.webp" alt="Terminal homepage with the More commands menu expanded"></a>
+</p>
 
-| `project` · Projects | `gear` · Gear |
-| --- | --- |
-| ![Projects page with a pixel workbench and the GitHub contribution calendar](docs/screenshots/projects.webp) | ![Gear page with a pixel iPhone and an inventory of equipment](docs/screenshots/gear.webp) |
-| Browse the full project list, pinned projects, and GitHub activity. | Swipe or use the arrow keys to change items. Click the display stand to view a photo. |
+**Meet the author at the desk, then take the train.** Open `vim about.md` to switch between English and Chinese bios. Use `vim friends.md` to pick a stop or ride to a random blog.
+
+<p align="center">
+  <img width="49%" src="docs/pixel/tab-about.svg" alt=""> <img width="49%" src="docs/pixel/tab-friends.svg" alt=""><br>
+  <a href="docs/screenshots/about.webp"><img width="49%" src="docs/screenshots/about.webp" alt="About page with a pixel desk, bilingual bio, and tech stack"></a> <a href="docs/screenshots/friends.webp"><img width="49%" src="docs/screenshots/friends.webp" alt="Friends page with a pixel train, a list of stops, and a link request button"></a>
+</p>
+
+**See what the author builds and uses.** Browse projects and the GitHub calendar in `project`. Open `gear`, swipe or use the arrow keys to switch items, then tap the stand for a photo.
+
+<p align="center">
+  <img width="49%" src="docs/pixel/tab-projects.svg" alt=""> <img width="49%" src="docs/pixel/tab-gear.svg" alt=""><br>
+  <a href="docs/screenshots/projects.webp"><img width="49%" src="docs/screenshots/projects.webp" alt="Projects page with a pixel workbench and the GitHub contribution calendar"></a> <a href="docs/screenshots/gear.webp"><img width="49%" src="docs/screenshots/gear.webp" alt="Gear page with a pixel iPhone and an inventory of equipment"></a>
+</p>
 
 <details>
-<summary>See the terminal commands, cat, cassette player, and travel records</summary>
+<summary><b>Rooftop extras　·　Cats, cassettes and stamps</b></summary>
 
-![Terminal homepage with the More commands menu expanded](docs/screenshots/commands.webp)
+Try `cat pet` and put on a tape with `music play`. Type `weather meteor` to catch a shooting star.
 
-Type `help` for the command list, press **Tab** to autocomplete, or use **Ctrl+K / ⌘K** to search. Try `weather rain` or `weather meteor` to change the sky.
+<p align="center">
+  <img width="49%" src="docs/pixel/tab-cat.svg" alt=""> <img width="49%" src="docs/pixel/tab-music.svg" alt=""><br>
+  <a href="docs/screenshots/cat.webp"><img width="49%" src="docs/screenshots/cat.webp" alt="Pixel cat panel with Pet, Feed, and Sleep buttons"></a> <a href="docs/screenshots/music.webp"><img width="49%" src="docs/screenshots/music.webp" alt="Cassette player with playback and volume controls"></a>
+</p>
 
-| `cat` · Rooftop cat | `music` · Cassette player |
-| --- | --- |
-| ![Pixel cat panel with Pet, Feed, and Sleep buttons](docs/screenshots/cat.webp) | ![Cassette player with playback and volume controls](docs/screenshots/music.webp) |
-| Pet the cat, feed it, or let it nap. | Put on a cassette while you read. |
+Visit a friend’s blog and check `passport` for a new stamp. Open `achievements` to see what you’ve unlocked. Both records live in your browser.
 
-| `passport` · Travel passport | `achievements` · Achievements |
-| --- | --- |
-| ![Travel passport showing stamps from visited sites](docs/screenshots/passport.webp) | ![Achievements panel showing unlocked and remaining achievements](docs/screenshots/achievements.webp) |
-| Collect a stamp when you visit a friend's blog. | Unlock achievements by reading, petting the cat, and visiting stops. |
+<p align="center">
+  <img width="49%" src="docs/pixel/tab-passport.svg" alt=""> <img width="49%" src="docs/pixel/tab-achievements.svg" alt=""><br>
+  <a href="docs/screenshots/passport.webp"><img width="49%" src="docs/screenshots/passport.webp" alt="Travel passport showing stamps from visited sites"></a> <a href="docs/screenshots/achievements.webp"><img width="49%" src="docs/screenshots/achievements.webp" alt="Achievements panel showing unlocked and remaining achievements"></a>
+</p>
 
 </details>
 
-Vue 3, TypeScript and Canvas power the interface. Express serves the pages and API. Posts live in Markdown files and settings in JSON, so there is no database to install.
-
 <a id="roadmap"></a>
-## In development
 
-- **Pixel art for gear** · The gear page already displays sprites and photos. Work is underway on dedicated art for more models and an easier way to add artwork for new items.
-- **Custom image hosting in the editor** · The plan is to choose a file or paste a screenshot, upload it to your configured image host, and insert the returned URL into the post.
+## <img src="docs/pixel/heart.svg" width="27" height="27" alt="" align="absmiddle"> In development
+
+- **Pixel art for gear**　More device sprites and an easier way to add artwork to new items.
+- **Custom image hosts**　Choose or paste a picture in the editor, upload it to your own image host, and insert the returned URL into the post.
+
+Vue 3, TypeScript, and Canvas power the interface. Express serves the site and API. Posts live in Markdown files and settings in JSON.
+
+[Local setup](#local)　·　[Admin](#admin)　·　[Development](#dev)
 
 <a id="commands"></a>
-## Visitor Commands
+
+## <img src="docs/pixel/folder.svg" width="27" height="27" alt="" align="absmiddle"> Visitor Commands
+
+<details>
+<summary><b>Show all commands and shortcuts</b></summary>
 
 | Command | Description |
 |------|------|
@@ -101,10 +119,11 @@ Type `admin` (default; configurable in `data/config.json`) in the terminal. The 
 }
 ```
 
----
+</details>
 
 <a id="admin"></a>
-## Admin Features
+
+## <img src="docs/pixel/disk.svg" width="27" height="27" alt="" align="absmiddle"> Admin Features
 
 - The dashboard shows 14 days of UTC traffic. Visitors are counted per browser using a random identifier. Only today's hashes are kept in `data/analytics.json`.
 - The editor previews Markdown and saves unfinished work in the browser. The server keeps up to 15 previous saves per article in `data/versions/`. Loading a revision leaves the published post unchanged until you save.
@@ -116,10 +135,9 @@ Type `admin` (default; configurable in `data/config.json`) in the terminal. The 
 - Friend links — add links, review applications (approve / reject)
 - Site settings — edit title, ASCII banner, admin credentials
 
----
-
 <a id="local"></a>
-## Getting Started
+
+## <img src="docs/pixel/terminal.svg" width="27" height="27" alt="" align="absmiddle"> Getting Started
 
 Requires Node.js 20.19+.
 
@@ -147,17 +165,17 @@ npm run dev                                     # localhost:5173
 
 A single Vue application serves both blog and admin — `main.ts` checks the URL and mounts the appropriate app.
 
----
-
 <a id="dev"></a>
-## Tests and runtime data
+
+## <img src="docs/pixel/code.svg" width="27" height="27" alt="" align="absmiddle"> Tests and runtime data
 
 Run `npm test` at the repository root after installing both sets of dependencies. It runs isolated API tests and frontend type checks. Compile the backend with `npm --prefix server run build`.
 
 Visitors can only read published posts. Admin requests include a bearer token for drafts. The frontend reads data through the API. Back up the Git-ignored `data/credentials.json` and `data/smtp.json` privately. Saving legacy settings moves inline SMTP settings to the private file. Set a random `JWT_SECRET` in production. A missing or placeholder secret generates a per-process key, invalidating sessions on restart.
 
 <a id="deploy"></a>
-## Build
+
+## <img src="docs/pixel/launch.svg" width="27" height="27" alt="" align="absmiddle"> Build
 
 ```bash
 # Build frontend
@@ -177,9 +195,11 @@ For production:
 3. Proxy `/api` and `/images` to backend `localhost:3456`
 4. Serve `dist/index.html` as the SPA fallback for admin routes.
 
----
 
-## Project Structure
+<details>
+<summary><b>Project structure, API, and tech stack</b></summary>
+
+### Project Structure
 
 ```
 ├── frontend/src/
@@ -192,9 +212,8 @@ For production:
 └── public/images/      # Uploaded images
 ```
 
----
 
-## API
+### API
 
 JWT authentication. Protected endpoints require a Bearer token.
 
@@ -224,16 +243,19 @@ PUT    /api/config                Update config
 POST   /api/config/ascii          Generate ASCII art
 ```
 
----
 
-## Tech
+### Tech
 
 Vue 3 / TypeScript / Vite / Pinia / Vue Router / Naive UI / TipTap / Express / gray-matter / multer / JWT / bcryptjs
 
----
+
+</details>
 
 MIT
 
----
-
 Credits: terminal design inspired by [Cveinnt/LiveTerm](https://github.com/Cveinnt/LiveTerm), based on [M4TT72/Terminal](https://github.com/m4tt72/terminal).
+
+<p align="center">
+  <a href="#top"><img src="docs/pixel/footer.svg" width="100%" alt="Back to top"></a><br>
+  <a href="#top"><code>cd ~</code></a>
+</p>
