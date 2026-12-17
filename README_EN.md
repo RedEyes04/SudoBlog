@@ -23,6 +23,10 @@
 Type `cd posts` to browse, `search #Hexo` to filter by tag, and `vim 1` to open the first post. The browser remembers your place. You can also click the menu or move the pointer to the top edge to reveal navigation.
 
 <p align="center">
+  <a href="https://www.redeyes.top/"><img src="docs/pixel/launch.svg" width="22" height="22" align="absmiddle" alt=""> <strong>Live demo · www.redeyes.top ↗</strong></a>
+</p>
+
+<p align="center">
   <img width="49%" src="docs/pixel/tab-home.svg" alt=""> <img width="49%" src="docs/pixel/tab-commands.svg" alt=""><br>
   <a href="docs/screenshots/home.webp"><img width="49%" src="docs/screenshots/home.webp" alt="SudoBlog home screen with a terminal, a pixel skyline, and a cat on the roof"></a> <a href="docs/screenshots/commands.webp"><img width="49%" src="docs/screenshots/commands.webp" alt="Terminal homepage with the More commands menu expanded"></a>
 </p>
@@ -71,189 +75,231 @@ Vue 3, TypeScript, and Canvas power the interface. Express serves the site and A
 
 [Local setup](#local)　·　[Admin](#admin)　·　[Development](#dev)
 
-<a id="commands"></a>
-
-## <img src="docs/pixel/folder.svg" width="27" height="27" alt="" align="absmiddle"> Visitor Commands
-
-<details>
-<summary><b>Show all commands and shortcuts</b></summary>
-
-| Command | Description |
-|------|------|
-| `help` | Show all available commands |
-| `ls` | List current directory (root shows posts/, projects/, about.md, friends.md, projects.md) |
-| `cd posts` | Enter the posts directory and browse |
-| `search <term>` | Search full text and metadata. Use `search #Hexo` for an exact tag |
-| `Ctrl+K` / `⌘K` | Search articles and commands, then use arrows and Enter |
-| `weather` | Choose a sky or set clear, rain, snow or meteor |
-| `music` | Open the player or use play, pause or next |
-| `cat` | Pet, feed, sleep or wake the cat |
-| `guestbook` / `passport` / `achievements` | Open comments, travel stamps or badges |
-| `history` / `neofetch` / `random` | Session commands, terminal info or a random article |
-| `project` / `cd projects` | Browse projects and GitHub contributions |
-| `cd ..` | Go back to parent directory |
-| `vim <slug>` | Open a post by its slug |
-| `vim about.md` | View the about page |
-| `vim friends.md` | View friend links |
-| `:wq` | Exit current view (post / about / friends) |
-| `clear` | Clear screen (or Ctrl+L) |
-| `banner` | Redisplay the welcome banner |
-| `whoami` | Show current username |
-| `date` | Show current date and time |
-| `echo <text>` | Print text to terminal |
-| `admin` | Jump to admin dashboard (command name is configurable) |
-
-Tab completion and arrow-key history are supported, with typewriter animation on output.
-
-### Entering the Admin Panel
-
-Type `admin` (default; configurable in `data/config.json`) in the terminal. The system redirects to the admin login page.
-
-```json
-// data/config.json
-{
-  "admin": {
-    "path": "/admin",      // Admin URL path
-    "command": "admin"     // Trigger command
-  }
-}
-```
-
-</details>
-
-<a id="admin"></a>
-
-## <img src="docs/pixel/disk.svg" width="27" height="27" alt="" align="absmiddle"> Admin Features
-
-- The dashboard shows 14 days of UTC traffic. Visitors are counted per browser using a random identifier. Only today's hashes are kept in `data/analytics.json`.
-- The editor previews Markdown and saves unfinished work in the browser. The server keeps up to 15 previous saves per article in `data/versions/`. Loading a revision leaves the published post unchanged until you save.
-- Export a content backup before importing one (100 MiB import limit). Import replaces matching posts and images, public site settings, projects and friends. It preserves unrelated files. Credentials, mail settings, analytics, revisions and third-party comments are excluded.
-- Set `SITE_URL` to the public origin for canonical links, RSS and the sitemap. Serve the production build from `server/public/` and forward `/posts/`, `/rss.xml`, `/sitemap.xml` and `/robots.txt` to Express along with API and image routes.
-
-- Post editor — TipTap WYSIWYG, drag-and-drop image upload, Markdown paste
-- Image management — grid preview, filter by published / draft / unused, batch delete
-- Friend links — add links, review applications (approve / reject)
-- Site settings — edit title, ASCII banner, admin credentials
-
 <a id="local"></a>
 
-## <img src="docs/pixel/terminal.svg" width="27" height="27" alt="" align="absmiddle"> Getting Started
+## <img src="docs/pixel/terminal.svg" width="27" height="27" alt="" align="absmiddle"> Local setup
 
-Requires Node.js 20.19+.
+Use Node.js 22.12+ and npm. The commands below use Bash. Start both terminals in the repository root after cloning.
 
 ```bash
 git clone https://github.com/RedEyes04/SudoBlog.git
 cd SudoBlog
-
-# Server
-cd server
-cp .env.example .env
-npm install
-npx tsx src/generate-hash.ts <your-password>   # paste output into .env
-npm run dev                                     # localhost:3456
-
-# Frontend (new terminal)
-cd frontend
-npm install
-npm run dev                                     # localhost:5173
+npm --prefix server ci
+npm --prefix frontend ci
 ```
 
-| | URL |
-|------|------|
-| Blog | `http://localhost:5173` |
-| Admin | `http://localhost:5173/admin` (or type `admin` in terminal) |
+**Terminal 1** · Create `server/.env` from the template on first use. Keep any existing configuration.
 
-A single Vue application serves both blog and admin — `main.ts` checks the URL and mounts the appropriate app.
+```bash
+cd server
+cp -n .env.example .env
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
 
-<a id="dev"></a>
+Set `JWT_SECRET` to the generated string in `server/.env`. Leave `ADMIN_PASSWORD_HASH` empty and run `npm run dev` from `server/`.
 
-## <img src="docs/pixel/code.svg" width="27" height="27" alt="" align="absmiddle"> Tests and runtime data
+**Terminal 2** · Run `npm run dev` in the repository root.
 
-Run `npm test` at the repository root after installing both sets of dependencies. It runs isolated API tests and frontend type checks. Compile the backend with `npm --prefix server run build`.
-
-Visitors can only read published posts. Admin requests include a bearer token for drafts. The frontend reads data through the API. Back up the Git-ignored `data/credentials.json` and `data/smtp.json` privately. Saving legacy settings moves inline SMTP settings to the private file. Set a random `JWT_SECRET` in production. A missing or placeholder secret generates a per-process key, invalidating sessions on restart.
+- [Blog](http://localhost:5173/) · [Admin login](http://localhost:5173/admin/login) · [Health check](http://localhost:3456/api/health)
+- Choose a username and confirm a password. Existing credentials or a configured password hash skip setup.
 
 <a id="deploy"></a>
 
-## <img src="docs/pixel/launch.svg" width="27" height="27" alt="" align="absmiddle"> Build
+## <img src="docs/pixel/launch.svg" width="27" height="27" alt="" align="absmiddle"> Full deployment with Docker Compose and aaPanel
+
+### Fresh install from Docker Hub
+
+Run this in an interactive Linux terminal with Docker Compose, Bash, OpenSSL and flock installed.
 
 ```bash
-# Build frontend
-cd frontend
-npm run build        # Output to frontend/dist/
-
-# Build output:
-# frontend/dist/
-#   ├── index.html          # Blog entry
-#   ├── images/             # Static images
-#   └── assets/             # JS/CSS bundles
+docker run --rm --pull=always redeyes04/sudoblog cat install.sh | bash
 ```
 
-For production:
-1. Serve static files with Nginx or a CDN
-2. Run the server with PM2 or systemd
-3. Proxy `/api` and `/images` to backend `localhost:3456`
-4. Serve `dist/index.html` as the SPA fallback for admin routes.
+Enter the domain and a new password for `admin`. The installer creates `/www/sudoblog` and sets up the account before starting the service. Proxy the domain to `http://127.0.0.1:3456` and enable HTTPS. Update with `bash /www/sudoblog/sudoblog-update.sh`.
 
+### Updating an existing site
+
+The [Docker Hub image](https://hub.docker.com/r/redeyes04/sudoblog) supports AMD64 and ARM64. For a running installation made with `offline.sh` or the standard Compose file, open the original deployment directory containing the Compose file, `data/` and `posts/`. Run this once to install the updater and switch to Docker Hub.
+
+```bash
+docker run --rm --pull=always --entrypoint cat redeyes04/sudoblog:latest /srv/server/update.sh > sudoblog-update.sh && bash sudoblog-update.sh
+```
+
+For later releases, run `bash sudoblog-update.sh` in that directory. To select a specific tag, run `bash sudoblog-update.sh 2026.12.17-1`. The script pins the image digest in a Compose override, preserves the existing data mounts and briefly restarts the service. It attempts to restore the previous deployment if the health check fails. It requires Bash, flock and Compose with `--wait-timeout`. Check for conflicting custom overrides before switching.
+
+### Automatic image publishing
+
+In **Settings → Secrets and variables → Actions**, add a Docker Hub read/write token as the repository secret `DOCKERHUB_TOKEN`. Set the repository variable `DOCKERHUB_USERNAME` to override the default account `redeyes04`.
+
+Each push to `dev` triggers the [publish workflow](.github/workflows/dockerhub.yml). It runs API tests and type checks, then builds and publishes Linux AMD64 and ARM64 images. Each build gets a `sha-<full commit hash>` tag. The `latest` tag follows `dev`. Pushing a Git tag such as `v1.2.3` also publishes the corresponding image tag. You can run the workflow manually from Actions.
+
+After publication, run `bash sudoblog-update.sh` in the deployment directory on your server to switch to the new release.
+
+**The frontend bundle alone cannot run the full blog.** Login, content loading, uploads and edits require Express. The Dockerfile builds both parts and serves them on one port.
+
+### 1. Prepare the server
+
+Install Nginx and Docker Compose and point your domain at the server. Put the source in a private directory such as `/www/sudoblog`, outside the public web root. Run the following commands there.
+
+Generate a key with `openssl rand -hex 32`. Create `.env` in the **repository root** and replace the key and domain below. Compose and local development read separate environment files.
+
+```dotenv
+SITE_URL=https://blog.example.com
+JWT_SECRET=REPLACE_WITH_RANDOM_HEX
+PORT=3456
+```
+
+Compose binds to loopback by default. **The first successful submission creates the administrator. Keep the site private until setup finishes.**
+
+### 2. Start the service
+
+```bash
+chmod 600 .env
+docker compose up -d
+docker compose ps
+curl -fsS http://127.0.0.1:3456/api/health
+```
+
+Expect `{"status":"ok"}`. For startup errors run `docker compose logs --tail=100 sudoblog-server`. After code changes run `docker compose up -d --build`. Publishing a post needs no rebuild.
+
+Run `ssh -L 13456:127.0.0.1:3456 user@server` on your computer. Keep the connection open and use [first-run setup](http://127.0.0.1:13456/admin/login) to create the account before enabling the public proxy.
+
+### 3. Configure the reverse proxy
+
+Add a reverse proxy under the site's settings in aaPanel, then issue a certificate and enable HTTPS. See the [panel guide](https://docs.bt.cn/user-guide/site/php/site-config/reverse-proxy/).
+
+| Setting | Value |
+| --- | --- |
+| Proxy path | `/` |
+| Upstream | `http://127.0.0.1:3456` |
+| Host header | `$host` |
+| Proxy cache | Off |
+
+Sign in at `https://blog.example.com/admin/login`. Check the homepage, a post, images and `/rss.xml`. If a backup import returns 413, check Nginx's `client_max_body_size`.
+
+<a id="admin"></a>
+
+## <img src="docs/pixel/disk.svg" width="27" height="27" alt="" align="absmiddle"> Administration and backups
+
+Enter `admin` or open `/admin/login`. The dashboard defaults to Chinese and can switch to English. Customize the command and path with `admin.command` and `admin.path` in `data/config.json`.
+
+- **First login** — Set your credentials, title, profile, ICP filing number, ASCII banner and GitHub username. On first opening Comments, reserve your public owner ID and private email. Anyone entering both values can post comments with the owner badge. Edit them under Owner identity. Use Comments to publish directly, review first or close submissions. Numeric QQ addresses use server-proxied QQ avatars. Other visitors get pixel avatars. Configure SMTP under Comments → Email notifications. The default is QQ Mail (`smtp.qq.com`, port `465`, SSL). Enter the full QQ email address and SMTP authorization code, then save. Toggle notifications for comments, owner replies and link requests independently. The owner email is the default inbox. Only the visitor you reply to receives a reply notice.
+- **Writing** — Edit with TipTap, preview Markdown, import posts, manage uploads and pin articles. Unsaved edits stay in the browser. The server retains up to 15 revisions per post. Save after loading a revision to apply it.
+- **Collections** — Moderate friend links and edit gear categories, specifications, notes and product links. All projects are visible when saved. Pinning changes their order and emphasis.
+- **Traffic** — The dashboard shows 14 days of views and visitors, plus popular posts. Visitors are counted by UTC day. The server keeps identifier hashes only for the current day.
+
+### Moving a site
+
+Dashboard exports include posts, uploads, public site settings, banner, gear, projects and friends. Imports accept up to 100 MiB and overwrite matching posts and images while retaining unrelated files. Export a fresh copy first.
+
+**For a full migration**, also back up these paths. Keep live files when updating the source. Back up private comments and email addresses in `data/comments.json` separately. Content exports omit this file. Existing Twikoo comments stay with the provider.
+
+| Path | Contents |
+| --- | --- |
+| `posts/` | Markdown posts and drafts |
+| `public/images/` | Uploaded images. Maintain external CDN assets separately. |
+| `data/` | Site, gear, friends and projects, plus credentials, SMTP, analytics and revisions excluded from dashboard exports |
+| `.env` | Compose secrets, public URL and port. Keep private. |
+
+<a id="commands"></a>
+
+## <img src="docs/pixel/folder.svg" width="27" height="27" alt="" align="absmiddle"> Command reference
 
 <details>
-<summary><b>Project structure, API, and tech stack</b></summary>
+<summary><b>Show all commands and shortcuts</b></summary>
 
-### Project Structure
+Use **Tab** to complete commands, **↑ ↓** for history and **Ctrl+K / ⌘K** to find articles or commands. Enter a number in the library to read a post. Reading progress, stamps and achievements stay in the browser.
 
-```
-├── frontend/src/
-│   ├── admin/          # Admin SPA — router, Pinia stores, views
-│   ├── components/     # Terminal UI components
-│   └── composables/    # useTerminal core logic
-├── server/src/routes/  # Express routes
-├── posts/              # Blog posts — Markdown
-├── data/               # Config & friends — JSON
-└── public/images/      # Uploaded images
-```
-
-
-### API
-
-JWT authentication. Protected endpoints require a Bearer token.
-
-```
-POST   /api/auth/login           Log in
-PUT    /api/auth/credentials      Change credentials
-POST   /api/posts/import          Import Markdown (admin defaults to draft)
-GET    /api/posts                 List posts
-POST   /api/posts                 Create post
-GET    /api/posts/:id             Get post
-PUT    /api/posts/:id             Update post
-DELETE /api/posts/:id             Delete post
-POST   /api/upload                Upload image
-GET    /api/projects              Projects
-GET    /api/github/contributions  Contribution calendar (username parameter)
-GET    /api/images                List images (with usage info)
-DELETE /api/images/:filename      Delete image
-POST   /api/images/batch-delete   Batch delete
-GET    /api/friends               Friend list
-POST   /api/friends               Add friend
-POST   /api/friends/apply         Submit application
-PUT    /api/friends/:id           Review
-DELETE /api/friends/:id           Remove
-GET    /api/config/admin          Admin settings, excluding passwords (requires authentication)
-GET    /api/config                Site config
-PUT    /api/config                Update config
-POST   /api/config/ascii          Generate ASCII art
-```
-
-
-### Tech
-
-Vue 3 / TypeScript / Vite / Pinia / Vue Router / Naive UI / TipTap / Express / gray-matter / multer / JWT / bcryptjs
-
+| Command | Action |
+| --- | --- |
+| `help` · `ls` · `banner` · `clear` | Show help, list files, return home or clear output |
+| `cd posts` · `search Vue` · `search #Hexo` | Browse, search full text or match a tag |
+| `vim 1` · `vim hexovpsnignx` · `random` | Open by number, slug or at random |
+| `vim about.md` · `vim friends.md` · `guestbook` | About, friends and guestbook |
+| `project` · `cd projects` · `gear` · `cd gear` | Projects or gear |
+| `weather` | Open the panel or add `clear`, `rain`, `snow` or `meteor` |
+| `music` · `cat` | Music accepts `play / pause / next`. The cat accepts `pet / feed / sleep / wake`. |
+| `passport` · `achievements` | View stamps and badges |
+| `history` · `neofetch` · `whoami` · `date` · `echo hello` | History, system info, username, time and text output |
+| `:wq` · `cd ..` · `cd ~` | Leave the reader, go up or return home |
 
 </details>
 
-MIT
+<a id="dev"></a>
 
-Credits: terminal design inspired by [Cveinnt/LiveTerm](https://github.com/Cveinnt/LiveTerm), based on [M4TT72/Terminal](https://github.com/m4tt72/terminal).
+## <img src="docs/pixel/code.svg" width="27" height="27" alt="" align="absmiddle"> Development
+
+```bash
+npm test
+npm run build
+npm --prefix server run build
+```
+
+At the repository root, `npm test` runs isolated API tests and frontend type checks. The builds produce `frontend/dist/` and `server/dist/`. For a direct Node.js deployment, copy the contents of the frontend build into `server/public/`, configure `server/.env` and run `npm --prefix server start`.
+
+### Markdown
+
+Create `posts/hello.md` and open it with `vim hello`. Set `status` to `draft` to hide it from visitors.
+
+```markdown
+---
+title: Hello, SudoBlog
+date: '2026-07-30'
+status: publish
+tags: [Vue, TypeScript]
+pinned: true
+---
+
+Hello, world!
+```
+
+Optional fields include `subtitle`, `summary` and `cover`. The filename determines the URL, such as `/posts/hello`.
+
+<details>
+<summary>Source map and API</summary>
+
+- [Commands](frontend/src/composables/useTerminal.ts) · [Pixel scenes](frontend/src/scene/) · [Gear sprites](frontend/src/scene/gearSprites.ts) · [Dashboard](frontend/src/admin/)
+- [Server](server/src/index.ts) · [Routes](server/src/routes/) · [Regression tests](server/api.test.mjs)
+
+Protected endpoints require `Authorization: Bearer <token>`. Public search, RSS and the sitemap include only published articles.
+
+```text
+GET POST   /api/auth/setup
+POST       /api/auth/login
+PUT        /api/auth/credentials
+GET        /api/health
+GET POST   /api/posts
+GET PUT DELETE /api/posts/:id
+POST       /api/posts/import
+GET PUT    /api/config
+GET        /api/config/admin
+POST       /api/config/ascii
+GET POST   /api/projects
+PUT DELETE /api/projects/:id
+GET        /api/github/contributions?username=...
+GET POST   /api/friends
+PUT DELETE /api/friends/:id
+GET        /api/friends/applications
+POST       /api/friends/apply
+POST       /api/friends/test-mail
+POST       /api/upload
+GET        /api/images
+DELETE     /api/images/:filename
+POST       /api/images/batch-delete
+POST       /api/images/cleanup-unused
+GET POST   /api/insights
+GET POST   /api/archive
+GET        /api/archive/versions/:slug
+GET        /rss.xml
+GET        /sitemap.xml
+GET        /robots.txt
+```
+
+</details>
+
+---
+
+MIT · Terminal interaction inspired by [LiveTerm](https://github.com/Cveinnt/LiveTerm) and [M4TT72/Terminal](https://github.com/m4tt72/terminal).
 
 <p align="center">
   <a href="#top"><img src="docs/pixel/footer.svg" width="100%" alt="Back to top"></a><br>

@@ -23,6 +23,10 @@
 输入 `cd posts` 翻文章，`search #Hexo` 找标签，`vim 1` 打开第一篇。读到一半关掉页面，下次回来还能接着读。也可以直接点击菜单，或把鼠标移到顶部唤出导航。
 
 <p align="center">
+  <a href="https://www.redeyes.top/"><img src="docs/pixel/launch.svg" width="22" height="22" align="absmiddle" alt=""> <strong>效果预览 · www.redeyes.top ↗</strong></a>
+</p>
+
+<p align="center">
   <img width="49%" src="docs/pixel/tab-home.svg" alt=""> <img width="49%" src="docs/pixel/tab-commands.svg" alt=""><br>
   <a href="docs/screenshots/home.webp"><img width="49%" src="docs/screenshots/home.webp" alt="SudoBlog 首页，像素城市上空亮着一轮月亮，屋顶的猫蹲在终端旁"></a> <a href="docs/screenshots/commands.webp"><img width="49%" src="docs/screenshots/commands.webp" alt="展开 More commands 后的终端首页"></a>
 </p>
@@ -71,251 +75,245 @@
 
 [本地启动](#local)　·　[后台管理](#admin)　·　[开发参考](#dev)
 
-<a id="commands"></a>
-
-## <img src="docs/pixel/folder.svg" width="27" height="27" alt="" align="absmiddle"> 访客端命令
-
-<details>
-<summary><b>展开完整命令表与快捷键</b></summary>
-
-| 命令 | 说明 |
-|------|------|
-| `help` | 显示所有可用命令 |
-| `ls` | 列出当前目录内容（根目录显示 posts/、projects/、about.md、friends.md、projects.md） |
-| `cd posts` | 进入文章目录，浏览文章列表 |
-| `search <关键词>` | 搜索正文、标题、副标题、摘要、文件名和标签。`search #Hexo` 按标签筛选 |
-| `Ctrl+K` / `⌘K` | 搜文章或执行命令，方向键选择，回车确认 |
-| `weather` | 调整昼夜和天气，可用 `weather rain`、`weather snow`、`weather meteor`、`weather clear` |
-| `music` | 打开磁带机，可用 `music play`、`music pause` 和 `music next` |
-| `cat` | 和猫互动，可用 `cat pet`、`cat feed`、`cat sleep` 和 `cat wake` |
-| `guestbook` / `passport` / `achievements` | 留言板、旅行护照和成就 |
-| `history` / `neofetch` / `random` | 本次会话的命令、终端信息和随机文章 |
-| `project` / `cd projects` | 查看项目与 GitHub 贡献日历 |
-| `cd ..` | 返回上一级目录 |
-| `vim <slug>` | 通过文章 slug 打开文章（如 `vim 01-getting-started-vue3`） |
-| `vim <编号>` | 通过列表编号打开文章（如 `vim 1` 打开第一篇） |
-| `vim about.md` | 查看关于页面 |
-| `vim friends.md` | 查看友链页面 |
-| `:wq` | 退出文章/关于/友链，返回上级 |
-| `clear` | 清屏（Ctrl+L 同样生效） |
-| `banner` | 重新显示欢迎横幅 |
-| `whoami` | 显示当前用户名 |
-| `date` | 显示当前时间 |
-| `echo <text>` | 输出一段文本 |
-| `admin` | 跳转到后台管理（命令可在配置中修改） |
-
-支持点击命令、Tab 补全和上下箭头翻阅历史。在文章列表中可直接输入编号打开文章，浏览器前进和后退会恢复对应页面。置顶文章单独分组。阅读位置、护照和成就保存在当前浏览器。
-
-### 进入后台
-
-在终端中输入 `admin`（默认，可在 `data/config.json` 中修改），系统会跳转到后台登录页。登录成功后进入管理面板。
-
-```json
-// data/config.json
-{
-  "admin": {
-    "path": "/admin",      // 后台路径
-    "command": "admin"     // 触发命令
-  }
-}
-```
-
-</details>
-
-<a id="admin"></a>
-
-## <img src="docs/pixel/disk.svg" width="27" height="27" alt="" align="absmiddle"> 后台功能
-
-- 仪表盘按 UTC 日历展示近 14 天浏览量和访客数。访客数按浏览器随机标识去重，服务端仅保留当天的标识摘要，统计文件为 `data/analytics.json`。
-- Markdown 支持实时预览。未提交编辑会在当前浏览器自动保存，重新打开同一篇文章时可恢复。每篇文章在 `data/versions/` 最多保留 15 份旧版本。加载历史版本后需手动保存才会生效。
-- 仪表盘支持导出和导入内容备份（导入上限 100 MiB）。导入覆盖同名文章、图片、公开设置、项目和友链，保留未重名文件。账号密码、邮件设置、访问统计、版本历史及第三方评论不在备份内。导入前请先导出当前数据。
-
-- **仪表盘** — 文章数量统计、最近文章一览
-- **文章编辑器** — TipTap 所见即所得，拖拽上传图片、粘贴 Markdown、文章置顶
-- **文章管理** — 列表管理、置顶/取消置顶（⭐️），前端自动置顶优先排序
-- **图片管理** — 网格预览、按文章/草稿/未使用分类、批量删除、一键清理未使用图片
-- **友链管理** — 添加/编辑友链，审核申请（通过/拒绝），侧边栏待处理气泡提醒
-- **邮件通知** — 新友链申请自动邮件通知，SMTP 服务器可配置
-- **系统设置** — 站点标题、主机名、邮件服务器、管理员凭据、后台访问路径
-- **主题设置** — ASCII 横幅编辑器、个人信息、Twikoo 评论地址
-
-站点设置保存在 `data/config.json`，邮件和管理员凭据单独存储。
-
 <a id="local"></a>
 
-## <img src="docs/pixel/terminal.svg" width="27" height="27" alt="" align="absmiddle"> 快速开始
+## <img src="docs/pixel/terminal.svg" width="27" height="27" alt="" align="absmiddle"> 本地启动
 
-需要 Node.js 20.19+。
+建议使用 Node.js 22.12+ 和 npm。以下示例使用 Bash，两个终端都从仓库根目录开始。
 
 ```bash
 git clone https://github.com/RedEyes04/SudoBlog.git
 cd SudoBlog
-
-# 后端
-cd server
-cp .env.example .env                      # 复制环境变量模板
-npm install
-npx tsx src/generate-hash.ts <你的密码>    # 生成密码哈希，贴到 .env 的 ADMIN_PASSWORD_HASH
-npm run dev                                 # localhost:3456
-
-# 前端（另开终端）
-cd frontend
-npm install
-npm run dev                                 # localhost:5173
+npm --prefix server ci
+npm --prefix frontend ci
 ```
 
-| | 地址 |
-|------|------|
-| 博客前台 | `http://localhost:5173` |
-| 后台管理 | `http://localhost:5173/admin`（或终端内输入 `admin`） |
+**终端一** · 首次运行时从模板创建 `server/.env`，已有配置请保留。
 
-同一个 Vue 应用同时服务博客和后台 —— `main.ts` 根据 URL 挂载对应应用。首次登录后可前往「系统设置」修改管理员用户名和密码。
+```bash
+cd server
+cp -n .env.example .env
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
 
-<a id="dev"></a>
+将随机字符串填入 `server/.env` 的 `JWT_SECRET`，将 `ADMIN_PASSWORD_HASH` 留空，在当前目录运行 `npm run dev`。
 
-## <img src="docs/pixel/code.svg" width="27" height="27" alt="" align="absmiddle"> 测试和运行时数据
+**终端二** · 在仓库根目录运行 `npm run dev`。
 
-安装前后端依赖后，在仓库根目录运行 `npm test`，执行隔离的接口测试和前端类型检查。用 `npm run build` 构建前端，`npm --prefix server run build` 编译后端。
-
-文章和配置通过 API 加载，前端构建无需复制运行时数据。访客只能读取已发布的文章，后台携带有效的 Bearer 令牌才能读取草稿。管理员凭据和邮件设置分别存放在 `data/credentials.json` 和 `data/smtp.json`，均由 Git 忽略。旧配置中的 SMTP 字段在后台保存时自动拆出。部署或迁移时请单独备份这些文件，避免将整个 data 目录作为静态资源公开。
-
-生产环境请配置随机的 `JWT_SECRET`。留空或使用示例值时，服务每次启动都会生成新密钥，旧会话随之失效。
+- [博客首页](http://localhost:5173/) · [后台登录](http://localhost:5173/admin/login) · [接口健康检查](http://localhost:3456/api/health)
+- 首次访问时填写用户名、密码和确认密码。已有账号文件或密码哈希时直接登录。
 
 <a id="deploy"></a>
 
-## <img src="docs/pixel/launch.svg" width="27" height="27" alt="" align="absmiddle"> 构建部署
+## <img src="docs/pixel/launch.svg" width="27" height="27" alt="" align="absmiddle"> 完整部署 · Docker Compose 与宝塔
 
-### 本地构建
+### 从空目录安装公开镜像
+
+宝塔安装好 Docker、Compose 插件和 Nginx 后，直接在宝塔终端执行以下命令。脚本需要 Bash、OpenSSL 和 flock，会创建独立目录 `/www/sudoblog`。如需自定义目录，可将 [install.sh](install.sh) 放入空目录，执行 `bash install.sh`。
 
 ```bash
-# 构建前端
-cd frontend
-npm run build        # 输出到 frontend/dist/
+docker run --rm --pull=always redeyes04/sudoblog cat install.sh | bash
 ```
 
-### Docker 部署
+输入域名和两次管理员密码。脚本拉取 `redeyes04/sudoblog:latest`，在隔离容器中创建管理员 `admin`，再启动站点。把宝塔的反向代理指向 `http://127.0.0.1:3456`，发送域名填 `$host`，关闭代理缓存并启用 HTTPS。通过 `https://你的域名/admin/login` 登录。
+
+新站使用空数据目录。备份时请保留 `data/`、`posts/`、`public/images/` 和 `.env`。安装脚本已保存更新工具，后续直接运行 `bash /www/sudoblog/sudoblog-update.sh`。
+
+### 已部署站点一键更新
+
+镜像仓库 [redeyes04/sudoblog](https://hub.docker.com/r/redeyes04/sudoblog) 提供 AMD64 和 ARM64 版本。适用于使用 `offline.sh` 安装的站点和本仓库的标准 Compose 安装。先在宝塔终端进入包含 `compose.yaml` 或 `docker-compose.yml`、`data/` 和 `posts/` 的原部署目录，确认原服务正在运行。
+
+首次切换时，从镜像取出更新脚本并运行。
 
 ```bash
-docker build -t sudoblog .
-docker run -d -p 3456:3456 \
-  -v $(pwd)/posts:/posts \
-  -v $(pwd)/data:/data \
-  -v $(pwd)/public/images:/public/images \
-  sudoblog
+docker run --rm --pull=always --entrypoint cat redeyes04/sudoblog:latest /srv/server/update.sh > sudoblog-update.sh && bash sudoblog-update.sh
 ```
 
-或用 docker-compose：
+之后每次发布新版，在同一目录执行这一条命令。
 
 ```bash
+bash sudoblog-update.sh
+```
+
+脚本拉取镜像，在 Compose 覆盖文件中固定版本摘要，沿用原站点端口、环境变量和数据挂载。切换期间服务会短暂重启。健康检查失败时脚本尝试恢复上一版。也可用 `bash sudoblog-update.sh 2026.12.17-1` 切换到指定标签。依赖 Bash、flock 和支持 `--wait-timeout` 的 Docker Compose。已自定义覆盖文件的站点需先检查配置冲突。
+
+使用支持离线更新的安装包时，先用 `docker load -i 镜像文件.tar` 导入，再在原部署目录执行 `bash sudoblog-update.sh --offline 版本标签`。标签填离线包标注的版本。文章、友链、装备和上传图片随原有数据挂载保留。
+
+### 从 GitHub 自动发布镜像
+
+维护者在仓库的 **Settings → Secrets and variables → Actions** 中添加密钥 `DOCKERHUB_TOKEN`，值为 Docker Hub 的读写令牌。默认账号是 `redeyes04`，可用仓库变量 `DOCKERHUB_USERNAME` 指定其他账号。
+
+推送到 `dev` 后，[发布工作流](.github/workflows/dockerhub.yml) 自动运行接口测试和类型检查，构建 Linux AMD64、ARM64 镜像并推送到 Docker Hub。每次构建都有 `sha-完整提交哈希` 标签，`latest` 跟随 `dev`。推送 `v1.2.3` 这样的 Git 标签会额外发布同名镜像。也可以在 Actions 中手动运行工作流。
+
+发布成功后，在服务器的部署目录执行 `bash sudoblog-update.sh` 切换到新版。
+
+**只上传 `frontend/dist` 无法运行完整博客。** 登录、内容加载、上传和保存都需要 Express。仓库中的 Dockerfile 会编译前后端，使用一个端口提供整个网站。
+
+### 1. 准备服务器
+
+在宝塔安装 Nginx 和 Docker Compose，域名解析到服务器。把源码放到独立目录（例如 `/www/sudoblog`），不要把仓库设为公开网站根目录。以下命令在该目录执行。
+
+用 `openssl rand -hex 32` 生成密钥，在 **仓库根目录** 创建 `.env`。替换下面的密钥和域名。Compose 与本地开发使用不同的环境文件。
+
+```dotenv
+SITE_URL=https://blog.example.com
+JWT_SECRET=REPLACE_WITH_RANDOM_HEX
+PORT=3456
+```
+
+Compose 默认只监听服务器本机。**首个提交成功的人将成为管理员。新站请在对外开放前完成初始化，已有域名请先暂停公开代理。**
+
+### 2. 启动服务
+
+```bash
+chmod 600 .env
 docker compose up -d
+docker compose ps
+curl -fsS http://127.0.0.1:3456/api/health
 ```
 
-服务运行在 `http://localhost:3456`，后端同时提供 API 和静态文件服务。
+健康检查应返回 `{"status":"ok"}`。启动失败时运行 `docker compose logs --tail=100 sudoblog-server`。修改代码后执行 `docker compose up -d --build`，日常发文无需重新构建。
 
-### Nginx 反向代理
+在本地电脑执行 `ssh -L 13456:127.0.0.1:3456 用户名@服务器地址`，保持连接，访问 [首次设置](http://127.0.0.1:13456/admin/login) 创建账号。登录成功后再配置反向代理。
 
-建议设置 `SITE_URL=https://你的域名`，用于文章规范网址、RSS 和站点地图。Nginx 可将整站代理到运行生产构建的 Express，保留原始 Host。若单独托管静态资源，请同时将 `/api`、`/images`、`/posts/`、`/rss.xml`、`/sitemap.xml`、`/robots.txt` 代理给后端，并将构建文件放入 `server/public/`。
+### 3. 配置反向代理
 
+评论后台和访客提交都使用同一站点的 `/api/comments`。部署后请将 `/api/` 转发到 Node 服务并关闭 API 缓存。单层反向代理且 Node 仅从可信代理可达时，可在 `.env` 中设置 `TRUST_PROXY=loopback`（同机直连），或填写实际代理地址或网段，避免所有访客共用代理 IP 的评论限额。
+
+在宝塔「网站 → 站点设置 → 反向代理」中添加代理，按下表填写，然后申请 SSL 证书并开启 HTTPS。参见[宝塔反向代理文档](https://docs.bt.cn/user-guide/site/php/site-config/reverse-proxy/)。
+
+| 设置 | 值 |
+| --- | --- |
+| 代理目录 | `/` |
+| 目标 URL | `http://127.0.0.1:3456` |
+| 发送域名 | `$host` |
+| 代理缓存 | 关闭 |
+
+访问 `https://blog.example.com/admin/login` 登录。上线后检查首页、文章、图片和 `/rss.xml` 是否都能访问。若恢复备份时出现 413，检查 Nginx 的 `client_max_body_size`。
+
+<a id="admin"></a>
+
+## <img src="docs/pixel/disk.svg" width="27" height="27" alt="" align="absmiddle"> 后台与备份
+
+输入 `admin` 或打开 `/admin/login`。后台默认中文，可切换英文。自定义入口由 `data/config.json` 中的 `admin.command` 和 `admin.path` 控制。
+
+- **第一次登录**：修改账号和密码，设置站点标题、个人资料、备案号、ASCII 横幅和 GitHub 用户名。首次进入「评论管理」时设置站长 ID 和私有邮箱，同时填对站长 ID 和邮箱即可显示站长头衔，知道两者的人也能以站长身份评论。此后可在「站长身份」中修改。评论支持直接发布、先审后发或关闭新评论，可审核、回复、隐藏和删除讨论。数字 QQ 邮箱通过服务器获取 QQ 头像，其他访客使用像素头像。在「评论管理 → 邮件通知」配置 SMTP。默认使用 QQ 邮箱（`smtp.qq.com`，端口 `465`，启用 SSL）。填写完整 QQ 邮箱地址和 SMTP 授权码后保存。可分别开关新评论、站长回复、友链申请三类纯文本通知。收件地址留空时使用站长邮箱，站长回复仅通知被回复的访客。
+- **写作**：支持 TipTap 编辑、Markdown 预览、导入、图片管理和置顶。未保存的编辑留在当前浏览器。服务端为每篇文章保留最多 15 份旧版本，载入后需手动保存。
+- **内容管理**：审核友链，维护装备分类、规格、使用感受和商品链接。新增项目自动公开，置顶只改变排序和高亮。
+- **访问统计**：仪表盘展示近 14 天的浏览量、访客数和热门文章。按 UTC 日期去重，服务端仅保留当天的访客标识摘要。
+
+### 数据迁移
+
+仪表盘的内容备份包含文章、上传图片、公开站点设置、横幅、装备、项目和友链。导入上限为 100 MiB。同名文章和图片会被覆盖，其他文件保留。导入前请先导出一份当前内容。
+
+**整站迁移**时请额外备份以下路径。不要用新版仓库里的示例数据覆盖线上文件。站内评论和邮箱保存在 `data/comments.json`，不包含在后台导出的公开内容备份中，请单独安全备份。原 Twikoo 评论不会自动迁移。
+
+| 路径 | 用途 |
+| --- | --- |
+| `posts/` | Markdown 文章和草稿 |
+| `public/images/` | 本地上传的图片，外部 CDN 仍需单独维护 |
+| `data/` | 站点、装备、友链、项目，以及内容备份未包含的账号、邮件设置、访问统计和历史版本 |
+| `.env` | Compose 部署密钥、站点 URL 和端口。请私密保存。 |
+
+<a id="commands"></a>
+
+## <img src="docs/pixel/folder.svg" width="27" height="27" alt="" align="absmiddle"> 命令表
 
 <details>
-<summary><b>查看项目结构、API 和技术栈</b></summary>
+<summary><b>展开完整命令表与快捷键</b></summary>
 
-### 项目结构
+用 **Tab** 补全，**↑ ↓** 翻阅历史，**Ctrl+K / ⌘K** 搜索文章或命令。在文章列表可直接输入编号。阅读进度、护照和成就保存在当前浏览器。
 
-```
-├── frontend/src/
-│   ├── admin/
-│   │   ├── router/         # 后台路由 + 导航守卫
-│   │   ├── stores/         # Pinia — auth, posts, friends, images, config
-│   │   └── views/          # Dashboard, PostsList, Editor, Friends,
-│   │                       # Applications, Images, Settings, ThemeSettings
-│   ├── components/output/  # 终端组件 — PostDetail, AboutView, PostsList,
-│   │                       # FriendsList, WelcomeBanner, HelpOutput
-│   ├── composables/        # useTerminal — 命令解析、Tab 补全、历史记录
-│   └── data/               # 前台 API 加载器 — config, posts, friends
-├── server/src/
-│   ├── routes/             # Express API — auth, posts, config, friends, images, upload
-│   └── middleware/         # JWT 认证中间件
-├── posts/                  # 文章源文件 — Markdown + YAML frontmatter
-├── data/                   # 运行时数据 — config.json, credentials.json, friends.json
-└── public/images/          # 上传的图片
-```
-
-
-### API
-
-认证使用 JWT。需登录的接口带 Bearer token。
-
-```
-POST   /api/auth/login           登录
-PUT    /api/auth/credentials      修改密码
-POST   /api/posts/import          导入 Markdown（后台默认存草稿）
-GET    /api/posts                 文章列表
-POST   /api/posts                 创建文章
-GET    /api/posts/:id             文章详情
-PUT    /api/posts/:id             更新文章
-DELETE /api/posts/:id             删除文章
-POST   /api/upload                上传图片
-GET    /api/projects              项目列表
-GET    /api/github/contributions  贡献日历（参数 username）
-GET    /api/images                图片列表（含使用情况）
-DELETE /api/images/:filename      删除图片
-POST   /api/images/batch-delete   批量删除图片
-POST   /api/images/cleanup-unused 清理未使用图片
-GET    /api/friends               友链列表（公开）
-POST   /api/friends               添加友链
-POST   /api/friends/apply         申请友链（公开）
-POST   /api/friends/test-mail     测试邮件发送
-PUT    /api/friends/:id           审核/更新友链
-DELETE /api/friends/:id           删除友链
-GET    /api/config/admin          后台配置（需认证，密码不回传）
-GET    /api/config                站点配置（公开）
-PUT    /api/config                更新配置
-POST   /api/config/ascii          生成 ASCII 字
-```
-
-
-### 技术栈
-
-Vue 3 / TypeScript / Vite / Pinia / Vue Router / Naive UI / TipTap / Express / gray-matter / multer / nodemailer / figlet / JWT / bcryptjs
-
-
-### 文章格式
-
-文章存储在 `posts/` 目录，使用 Markdown + YAML frontmatter：
-
-```markdown
----
-title: 文章标题
-date: 2026-07-30
-status: publish
-tags: [Vue, TypeScript]
-cover: /images/cover.jpg
-subtitle: 副标题
-summary: 摘要
-pinned: true
----
-
-文章正文...
-```
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `title` | string | 文章标题（必填） |
-| `date` | string | 发布日期 `YYYY-MM-DD` |
-| `status` | string | `publish`（发布）/ `draft`（草稿） |
-| `tags` | string[] | 标签列表 |
-| `cover` | string | 封面图片路径 |
-| `subtitle` | string | 副标题 |
-| `summary` | string | 文章摘要 |
-| `pinned` | boolean | 置顶：`true` 置顶，列表优先显示 ⭐️ |
-
+| 命令 | 功能 |
+| --- | --- |
+| `help` · `ls` · `banner` · `clear` | 查看帮助、列目录、回到欢迎页、清屏 |
+| `cd posts` · `search Vue` · `search #Hexo` | 浏览文章、全文检索、按标签精确筛选 |
+| `vim 1` · `vim hexovpsnignx` · `random` | 按编号、文件名或随机打开文章 |
+| `vim about.md` · `vim friends.md` · `guestbook` | 关于、友链、留言板 |
+| `project` · `cd projects` · `gear` · `cd gear` | 项目页或装备间 |
+| `weather` | 打开天气面板，可加 `clear`、`rain`、`snow`、`meteor` |
+| `music` · `cat` | 音乐支持 `play / pause / next`，猫咪支持 `pet / feed / sleep / wake` |
+| `passport` · `achievements` | 查看旅行印章和成就 |
+| `history` · `neofetch` · `whoami` · `date` · `echo hello` | 历史、系统信息、用户名、时间和文本输出 |
+| `:wq` · `cd ..` · `cd ~` | 退出阅读、返回上级、回到首页 |
 
 </details>
 
-MIT
+<a id="dev"></a>
 
-致谢：终端设计灵感来自 [Cveinnt/LiveTerm](https://github.com/Cveinnt/LiveTerm)，后者基于 [M4TT72/Terminal](https://github.com/m4tt72/terminal)。
+## <img src="docs/pixel/code.svg" width="27" height="27" alt="" align="absmiddle"> 开发参考
+
+```bash
+npm test
+npm run build
+npm --prefix server run build
+```
+
+根目录的 `npm test` 执行隔离的 API 测试和前端类型检查。两个构建命令分别输出到 `frontend/dist/` 和 `server/dist/`。直接使用 Node.js 部署时，把前端构建产物的内容复制到 `server/public/`，配置 `server/.env` 后运行 `npm --prefix server start`。
+
+### Markdown
+
+新建 `posts/hello.md`，保存后用 `vim hello` 打开。将 `status` 改为 `draft` 可隐藏文章。
+
+```markdown
+---
+title: Hello, SudoBlog
+date: '2026-07-30'
+status: publish
+tags: [Vue, TypeScript]
+pinned: true
+---
+
+Hello, world!
+```
+
+另可填写 `subtitle`、`summary`、`cover`。文件名决定文章地址，例如 `/posts/hello`。
+
+<details>
+<summary>源码导航与 API</summary>
+
+- [终端命令](frontend/src/composables/useTerminal.ts) · [像素场景](frontend/src/scene/) · [装备图标](frontend/src/scene/gearSprites.ts) · [后台](frontend/src/admin/)
+- [服务入口](server/src/index.ts) · [接口实现](server/src/routes/) · [回归测试](server/api.test.mjs)
+
+受保护接口使用 `Authorization: Bearer <token>`。仅已发布的文章进入公开检索、RSS 和站点地图。
+
+```text
+GET POST   /api/auth/setup
+POST       /api/auth/login
+PUT        /api/auth/credentials
+GET        /api/health
+GET POST   /api/posts
+GET PUT DELETE /api/posts/:id
+POST       /api/posts/import
+GET PUT    /api/config
+GET        /api/config/admin
+POST       /api/config/ascii
+GET POST   /api/projects
+PUT DELETE /api/projects/:id
+GET        /api/github/contributions?username=...
+GET POST   /api/friends
+PUT DELETE /api/friends/:id
+GET        /api/friends/applications
+POST       /api/friends/apply
+POST       /api/friends/test-mail
+POST       /api/upload
+GET        /api/images
+DELETE     /api/images/:filename
+POST       /api/images/batch-delete
+POST       /api/images/cleanup-unused
+GET POST   /api/insights
+GET POST   /api/archive
+GET        /api/archive/versions/:slug
+GET        /rss.xml
+GET        /sitemap.xml
+GET        /robots.txt
+```
+
+</details>
+
+---
+
+MIT · 终端交互灵感来自 [LiveTerm](https://github.com/Cveinnt/LiveTerm) 和 [M4TT72/Terminal](https://github.com/m4tt72/terminal)。
 
 <p align="center">
   <a href="#top"><img src="docs/pixel/footer.svg" width="100%" alt="回到顶部"></a><br>
