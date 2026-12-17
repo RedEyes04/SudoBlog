@@ -2,12 +2,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { useMessage } from 'naive-ui'
 import { tr } from '../i18n'
-import api from '../api'
+import { useImageUpload } from '../imageUpload'
 import { useConfigStore } from '../stores/config'
 import type { GearItem } from '../../types'
 
 const store = useConfigStore()
 const message = useMessage()
+const { uploadImage } = useImageUpload()
 const items = computed(() => store.config.gear || [])
 const categories = computed(() => [
   { value:'electronics', label:tr('Electronics') },{value:'sports',label:tr('Sports')},
@@ -27,12 +28,9 @@ async function upload(event:Event) {
   const target = draft.value
   if (!file || !target) return
   input.value = ''
-  const body = new FormData()
-  body.append('file', file)
   uploading.value = true
   try {
-    const {data} = await api.post('/upload',body)
-    target.image = data.url
+    target.image = await uploadImage(file)
   } catch { /* API reports errors */ }
   finally { uploading.value = false }
 }

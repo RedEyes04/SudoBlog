@@ -22,7 +22,23 @@
         <n-layout>
           <n-layout-header bordered class="header">
             <span class="header-title">{{ pageTitle }}</span>
-            <LanguageSwitch />
+            <n-space align="center" :size="12">
+              <n-tooltip>
+                <template #trigger>
+                  <n-switch
+                    :value="convertUploadsToWebp"
+                    :rubber-band="false"
+                    :aria-label="tr('Convert uploads to WebP')"
+                    @update:value="setConvertUploadsToWebp"
+                  >
+                    <template #checked>WebP</template>
+                    <template #unchecked>WebP</template>
+                  </n-switch>
+                </template>
+                {{ tr('Convert JPG and static PNG to WebP before upload') }}
+              </n-tooltip>
+              <LanguageSwitch />
+            </n-space>
           </n-layout-header>
           <n-layout-content class="content">
             <router-view :key="route.fullPath" />
@@ -35,6 +51,7 @@
 
 <script setup lang="ts">
 import { tr, chinese } from '../i18n'
+import { convertUploadsToWebp, setConvertUploadsToWebp } from '../imageUpload'
 import { zhCN, dateZhCN, enUS, dateEnUS } from 'naive-ui'
 import LanguageSwitch from '../components/LanguageSwitch.vue'
 import api from '../api'

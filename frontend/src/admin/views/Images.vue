@@ -21,11 +21,9 @@
           </div>
         </n-popconfirm>
         <n-upload
-          :action="uploadUrl"
-          :headers="uploadHeaders"
-          accept="image/*"
+          :custom-request="uploadRequest"
+            accept="image/*"
           :show-file-list="false"
-          @finish="onUploaded"
         >
           <n-button type="primary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="margin-right:5px;vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -119,14 +117,13 @@
 
 <script setup lang="ts">
 import { tr } from '../i18n'
+import { useImageUpload } from '../imageUpload'
 import { ref, computed, onMounted } from 'vue'
 import { NButton, NPopconfirm, NCheckbox, NTag, NTabs, NTabPane, NCard } from 'naive-ui'
 import { useMessage } from 'naive-ui'
 import { useImagesStore } from '../stores/images'
-import { useAuthStore } from '../stores/auth'
 
 const store = useImagesStore()
-const auth = useAuthStore()
 const message = useMessage()
 
 const preview = ref('')
@@ -143,10 +140,8 @@ const emptyDesc = computed(() => {
   return tr('No images uploaded yet')
 })
 
-const uploadUrl = '/api/upload'
-const uploadHeaders = computed(() => ({
-  Authorization: auth.token ? `Bearer ${auth.token}` : '',
-}))
+const { imageUploadRequest } = useImageUpload()
+const uploadRequest = imageUploadRequest(onUploaded)
 
 function onUploaded() {
   store.fetchImages()

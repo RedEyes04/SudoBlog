@@ -95,9 +95,7 @@
       <n-tabs v-model:value="imgTab" type="segment" size="small">
         <n-tab-pane name="upload" :tab="tr('Upload')">
           <n-upload
-            :action="uploadUrl"
-            :headers="uploadHeaders"
-            :on-finish="imgUploaded"
+            :custom-request="uploadRequest"
             :show-file-list="false"
             accept="image/*"
             response-type="json"
@@ -116,6 +114,7 @@
 
 <script setup lang="ts">
 import { tr } from '../i18n'
+import { useImageUpload } from '../imageUpload'
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMessage } from 'naive-ui'
@@ -132,6 +131,7 @@ const props = defineProps<{ id?: string }>()
 const router = useRouter()
 const posts = usePostsStore()
 const message = useMessage()
+const { uploadImage, imageUploadRequest } = useImageUpload()
 const isEdit = computed(() => !!props.id)
 const saving = ref(false)
 const focusMode = ref(false)
@@ -235,9 +235,8 @@ const editor = useEditor({
       if (files?.length) {
         for (const f of files) {
           if (f.type.startsWith('image/')) {
-            const fd = new FormData(); fd.append('file', f)
-            api.post('/upload', fd)
-              .then(({ data }) => editor.value?.chain().focus().setImage({ src: data.url }).run())
+            uploadImage(f)
+              .then(url => editor.value?.chain().focus().setImage({ src: url }).run())
               .catch(() => { /* API interceptor displays the upload error */ })
           }
         }
@@ -273,21 +272,12 @@ function active(b:any) { return b.on && editor.value ? b.on(editor.value) : fals
 function run(b:any) { if (b.fn && editor.value) b.fn(editor.value) }
 
 const imgShow = ref(false), imgUrl = ref(''), imgTab = ref('upload')
-const uploadUrl = '/api/upload'
-const uploadHeaders = computed(() => ({ Authorization: `Bearer ${localStorage.getItem('admin_token')||''}` }))
+const uploadRequest = imageUploadRequest(imgUploaded)
 function imgOpen(){ imgUrl.value=''; imgTab.value='upload'; imgShow.value=true }
 function imgInsert(){ if(imgUrl.value&&editor.value){ editor.value.chain().focus().setImage({src:imgUrl.value}).run(); imgShow.value=false } }
-function imgUploaded({ event }: any) {
-  // Naive UI passes the XHR event; response is on event.target
-  const response = event?.target?.response
-  let data = response
-  if (typeof response === 'string') {
-    try { data = JSON.parse(response) } catch { message.error(tr('Invalid response from image upload')); return }
-  }
-  if (data?.url && editor.value) {
-    editor.value.chain().focus().setImage({ src: data.url }).run()
-    imgShow.value = false
-  }
+function imgUploaded(url: string) {
+  editor.value?.chain().focus().setImage({ src: url }).run()
+  imgShow.value = false
 }
 
 async function save(status:'publish'|'draft') {

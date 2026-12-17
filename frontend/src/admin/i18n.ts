@@ -10,6 +10,9 @@ export function switchLanguage() {
 }
 
 const translations: Record<string,string> = {
+  "Convert uploads to WebP": "上传前转换为 WebP",
+  "Convert JPG and static PNG to WebP before upload": "上传前将 JPG 和静态 PNG 转为 WebP",
+  "Could not convert image to WebP. Try another image or turn off conversion.": "无法将图片转为 WebP。请更换图片或关闭转换。",
   "Navigation bar": "导航栏",
   "Display mode": "显示方式",
   "Auto-hide": "自动隐藏",

@@ -36,10 +36,8 @@
         <n-form-item :label="tr('Project image')">
           <n-space align="center" :size="12">
             <n-upload
-              :action="uploadUrl"
-              :headers="uploadHeaders"
-              :on-finish="onImageUploaded"
-              :show-file-list="false"
+              :custom-request="uploadRequest"
+            :show-file-list="false"
               accept="image/*"
               response-type="json"
             >
@@ -62,7 +60,8 @@
 
 <script setup lang="ts">
 import { tr } from '../i18n'
-import { ref, reactive, onMounted, h, computed } from 'vue'
+import { useImageUpload } from '../imageUpload'
+import { ref, reactive, onMounted, h } from 'vue'
 import { useMessage, NButton, NTag, NPopconfirm } from 'naive-ui'
 import api from '../api'
 
@@ -94,17 +93,12 @@ const form = reactive({
   githubRepo: '',
 })
 
-const uploadUrl = '/api/upload'
-const uploadHeaders = computed(() => ({
-  Authorization: `Bearer ${localStorage.getItem('admin_token') || ''}`,
-}))
+const { imageUploadRequest } = useImageUpload()
+const uploadRequest = imageUploadRequest(onImageUploaded)
 
-function onImageUploaded({ event }: any) {
-  const data = event?.target?.response
-  if (data?.url) {
-    form.image = data.url
-    message.success(tr('Image uploaded'))
-  }
+function onImageUploaded(url: string) {
+  form.image = url
+  message.success(tr('Image uploaded'))
 }
 
 const techOptions = [
