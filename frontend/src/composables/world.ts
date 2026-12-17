@@ -32,6 +32,7 @@ export const light = computed(() => period.value !== 'auto' ? period.value :
 export const stamps = stored<Record<string,string>>('stamps',{})
 export const badges = stored<string[]>('badges',[])
 export const read = stored<string[]>('read',[])
+export const starredLetters = stored<string[]>('starred-letters',[])
 export const naps = stored('sleep',false)
 export const hearts = stored('hearts',0)
 export const track = stored('track',0)

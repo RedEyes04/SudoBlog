@@ -1,6 +1,7 @@
 export const destinations = {
   home: { label: 'Home', cmd: 'banner' },
   'posts-list': { label: 'Posts', cmd: 'cd posts' },
+  diary: { label: 'Diary', cmd: 'diary' },
   projects: { label: 'Projects', cmd: 'project' },
   gear: { label: 'Gear', cmd: 'gear' },
   friends: { label: 'Friends', cmd: 'vim friends.md' },
@@ -25,7 +26,11 @@ export function displaySettings(site: Partial<DisplaySettings> = {}): DisplaySet
   for (const item of site.navItems || []) {
     if (remaining.delete(item.mode)) navItems.push({ ...item })
   }
-  for (const mode of remaining) navItems.push({ mode, label: '', visible: mode !== 'guestbook' })
+  for (const mode of remaining) {
+    const afterPosts = navItems.findIndex(item => item.mode === 'posts-list') + 1
+    const index = mode === 'diary' && afterPosts ? afterPosts : navItems.length
+    navItems.splice(index, 0, { mode, label: '', visible: mode !== 'guestbook' })
+  }
   return {
     navItems, navMode: site.navMode || 'auto', navBrand: site.navBrand || '',
     navHint: site.navHint ?? true, homeTitle: site.homeTitle || '',

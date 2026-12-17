@@ -9,13 +9,14 @@ import { siteConfig, adminConfig } from '../data/config'
 import { loadProjects } from '../data/projects'
 
 const pages = {
+  'diary.md': 'diary',
   'gear.md': 'gear',
   'about.md': 'about',
   'friends.md': 'friends',
   'projects.md': 'projects',
   'guestbook.md': 'guestbook',
 } as const
-const commands = ['gear','weather','music','cat','neofetch','history','random','guestbook','achievements','passport','banner', 'cd', 'clear', 'date', 'echo', 'help', 'ls', 'project', 'search', 'vim', 'whoami']
+const commands = ['gear','diary','weather','music','cat','neofetch','history','random','guestbook','achievements','passport','banner', 'cd', 'clear', 'date', 'echo', 'help', 'ls', 'project', 'search', 'vim', 'whoami']
 
 export function useTerminal() {
   const history = ref<HistoryEntry[]>([])
@@ -27,13 +28,15 @@ export function useTerminal() {
   let navigation = 0
   const selected = ref(0)
   const currentPost = ref<Post | null>(null)
+  const diaryId = ref('')
+  const diaryPageTitle = ref('')
   const tabHints = ref<string[]>([])
   const loading = ref(true)
   const mode = ref<TerminalMode>('home')
   watchEffect(() => {
     const site = siteConfig.value
     const page = mode.value
-    const label = site.navItems.find(item => item.mode === page)?.label.trim()
+    const label = diaryPageTitle.value || site.navItems.find(item => item.mode === page)?.label.trim()
     const name = page === 'home' ? undefined : page === 'post-detail' ? currentPost.value?.title :
       label || (page === 'lost' ? '404' : page === 'posts-list' ? 'Library' : page[0].toUpperCase() + page.slice(1))
     document.title = tabTitle(site, name)
@@ -68,6 +71,8 @@ export function useTerminal() {
     if (next === 'lost') award('lost')
     history.value = []
     currentPost.value = null
+    diaryId.value = next === 'diary' ? hash.split('/')[2] || '' : ''
+    diaryPageTitle.value = ''
     mode.value = next
     command.value = ''
     tabHints.value = []
@@ -122,11 +127,13 @@ export function useTerminal() {
   function back() {
     if (mode.value === 'home') return output('cd ..', 'Already at the root.')
     if (mode.value === 'post-detail') void list(query.value, selected.value)
+    else if (diaryId.value) navigate('diary', '#/diary')
     else home()
   }
 
   async function restore() {
     const hash = window.location.hash
+    if (/^#\/diary\/[a-f0-9-]{36}$/.test(hash)) return navigate('diary', hash)
     if (hash.startsWith('#/posts/')) {
       const raw = hash.slice(8)
       let slug = ''
@@ -195,6 +202,7 @@ export function useTerminal() {
         if (['feed','pet','sleep','wake'].includes(arg)) pet(arg)
         else panel.value = 'cat'
         break
+      case 'diary': navigate('diary', '#/diary'); break
       case 'passport': case 'achievements': panel.value = name; break
       case 'history': output(cmd,commandHistory.map((s,i) => (i+1)+'  '+s).join('\n')); break
       case 'neofetch':
@@ -215,6 +223,7 @@ export function useTerminal() {
         else if (path === '..') back()
         else if (path === 'posts' || path === '/posts') void list()
         else if (path === 'gear' || path === '/gear') navigate('gear','#/gear')
+        else if (path === 'diary' || path === '/diary') navigate('diary','#/diary')
         else if (path === 'projects' || path === '/projects') navigate('projects', '#/projects')
         else output(cmd, arg ? 'No directory named ' + arg + '. Try ls.' : cwd.value)
         break
@@ -235,7 +244,7 @@ export function useTerminal() {
       case 'echo': output(cmd, arg); break
       case 'ls':
         if (mode.value === 'posts-list' || mode.value === 'post-detail') output(cmd, '', 'posts')
-        else output(cmd, 'posts/  projects/  gear/  about.md  friends.md  projects.md')
+        else output(cmd, 'posts/  diary/  projects/  gear/  about.md  friends.md  projects.md')
         break
       default:
         if (name === adminConfig.command.toLowerCase()) window.location.assign(adminConfig.path + '/login')
@@ -257,7 +266,7 @@ export function useTerminal() {
 
   function handleTabComplete() {
     const input = command.value.trimStart().replace(/\s+/, ' ').toLowerCase()
-    const options = input.startsWith('cd ') ? ['cd posts', 'cd projects', 'cd gear', 'cd ..']
+    const options = input.startsWith('cd ') ? ['cd posts', 'cd diary', 'cd projects', 'cd gear', 'cd ..']
       : input.startsWith('vim ') ? [...Object.keys(pages), ...posts.value.map(p => p.slug)].map(a => 'vim ' + a)
       : commands
     const matches = options.filter(option => option.toLowerCase().startsWith(input))
@@ -307,7 +316,7 @@ export function useTerminal() {
   })
 
   return {
-    history, command, mode, cwd, selected, results, currentPost, tabHints, loading,
+    history, command, mode, cwd, selected, results, currentPost, diaryId, diaryPageTitle, tabHints, loading,
     executeCommand, openPost, back, recallHistory, handleTabComplete, clearHistory,
   }
 }

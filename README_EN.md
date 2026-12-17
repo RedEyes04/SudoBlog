@@ -190,7 +190,7 @@ Enter `admin` or open `/admin/login`. The dashboard defaults to Chinese and can 
 
 ### Moving a site
 
-Dashboard exports include posts, uploads, public site settings, banner, gear, projects and friends. Imports accept up to 100 MiB and overwrite matching posts and images while retaining unrelated files. Export a fresh copy first.
+Dashboard exports include posts, uploads, public site settings, banner, gear, projects, friends and diary entries (including drafts). Importing a backup with a diary replaces all diary entries. Imports accept up to 100 MiB and overwrite matching posts and images while retaining unrelated files. Export a fresh copy first.
 
 **For a full migration**, also back up these paths. Keep live files when updating the source. Back up private comments and email addresses in `data/comments.json` separately. Content exports omit this file. Existing Twikoo comments stay with the provider.
 
@@ -220,6 +220,7 @@ Use **Tab** to complete commands, **↑ ↓** for history and **Ctrl+K / ⌘K** 
 | `weather` | Open the panel or add `clear`, `rain`, `snow` or `meteor` |
 | `music` · `cat` | Music accepts `play / pause / next`. The cat accepts `pet / feed / sleep / wake`. |
 | `passport` · `achievements` | View stamps and badges |
+| `diary` | Open the same list of published entries as Diary in the navigation bar. On the home page, click a bird, plane or shooting star to preview one of the latest eight titles, then click the envelope to read the entry. In Admin → Diary, choose a messenger and an optional title. A blank title uses the first line. |
 | `history` · `neofetch` · `whoami` · `date` · `echo hello` | History, system info, username, time and text output |
 | `:wq` · `cd ..` · `cd ~` | Leave the reader, go up or return home |
 

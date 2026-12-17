@@ -12,6 +12,8 @@ import WeatherLayer from './WeatherLayer.vue'
 import WorldDock from './WorldDock.vue'
 import PixelCat from './PixelCat.vue'
 import NightScene from './NightScene.vue'
+import DiaryFlight from './DiaryFlight.vue'
+import DiaryReader from './DiaryReader.vue'
 import PostDetail from './output/PostDetail.vue'
 import AboutView from './output/AboutView.vue'
 import FriendsList from './output/FriendsList.vue'
@@ -19,14 +21,14 @@ import GearView from './output/GearView.vue'
 import ProjectsView from './output/ProjectsView.vue'
 
 const {
-  history, command, mode, cwd, selected, results, currentPost, tabHints, loading,
+  history, command, mode, cwd, selected, results, currentPost, diaryId, diaryPageTitle, tabHints, loading,
   executeCommand, openPost, back, recallHistory, handleTabComplete, clearHistory,
 } = useTerminal()
 
 const terminal = ref<HTMLElement>()
 const input = ref<InstanceType<typeof TerminalInput>>()
 const fullscreen = computed(() => mode.value !== 'home' && mode.value !== 'posts-list')
-const illustrated = computed(() => ['about','friends','projects','gear','guestbook'].includes(mode.value))
+const illustrated = computed(() => ['about','friends','projects','gear','guestbook','diary'].includes(mode.value))
 const active = computed(() => mode.value === 'post-detail' ? 'posts-list' : mode.value)
 const landing = computed(() => mode.value === 'home' && history.value[0]?.type === 'banner')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -118,8 +120,9 @@ function moveSelection(direction: 'up' | 'down') {
         <NightScene v-if="!illustrated" :paused="paused || fullscreen" />
         <WeatherLayer />
         <button v-if="landing" aria-label="Meet the rooftop cat" class="rooftop" @click="panel='cat'"></button>
-        <main v-if="fullscreen" :key="currentPost?.slug || mode" class="fullscreen-content" :class="{ studio: illustrated }">
+        <main v-if="fullscreen" :key="currentPost?.slug || mode" class="fullscreen-content" :class="{ studio: illustrated, postoffice: mode === 'diary' }">
           <PostDetail v-if="currentPost" :post="currentPost" />
+          <DiaryReader v-else-if="mode === 'diary'" :id="diaryId" @title="diaryPageTitle = $event" />
           <AboutView v-else-if="mode === 'about'" :about="aboutData" :paused="paused" />
           <FriendsList v-else-if="mode === 'friends' || mode === 'guestbook'" :guestbook="mode === 'guestbook'" :friends="friends" />
           <div v-else-if="mode === 'lost'" class="lost">
@@ -132,13 +135,14 @@ function moveSelection(direction: 'up' | 'down') {
         </main>
         <div v-show="history.length || !fullscreen" ref="terminal" class="terminal-body"
           :class="{ inline: fullscreen }" @click="focusTerminal">
+          <DiaryFlight v-if="landing" />
           <div class="transcript">
             <TerminalHistory :history="history" :selected="selected" @run="run" @open="openPost" @search="startSearch" />
           </div>
         </div>
       </div>
       <footer>
-        <button v-if="mode !== 'home'" class="back" @click="back">← {{ currentPost ? 'Posts' : 'Back' }}</button>
+        <button v-if="mode !== 'home'" class="back" @click="back">← {{ currentPost ? 'Posts' : diaryId ? 'Diary' : 'Back' }}</button>
         <TerminalInput ref="input" :command="command" :cwd="cwd" :mode="mode" :tab-hints="tabHints"
           @update:command="command = $event; tabHints = []" @execute="run(command)" @navigate-post-list="moveSelection"
           @clear="clearHistory" @tab-complete="handleTabComplete" @recall-history="recallHistory" />
@@ -199,6 +203,7 @@ button.rooftop{position:absolute;left:74%;bottom:15%;width:12%;height:24%;z-inde
 .fullscreen .night-scene { opacity: .075; }
 .terminal-body, .fullscreen-content { flex: 1; overflow: auto; min-height: 0; }
 .fullscreen-content { padding-top: 2rem; animation: arrive .38s ease-out; }
+.fullscreen-content.postoffice { padding-top:0 }
 .studio {
   background:
     radial-gradient(ellipse at 78% 23%, #28235366, transparent 53%),
@@ -285,7 +290,7 @@ button:hover, .beian:hover { color: var(--green); }
   footer:has(.beian) { flex-wrap: wrap; row-gap: 0; }
   .beian { order: 1; flex-basis: 100%; text-align: center; }
   .transcript { width: 100%; margin: 0; }
-  .landing .terminal-body { padding-top: var(--sky-height); }
+  .landing .terminal-body { position:relative; padding-top: var(--sky-height); }
   .landing .transcript { box-shadow: 0 0 18px 15px var(--bg); background: var(--bg); padding-top: 1rem; }
   .terminal-shell:not(.landing) .night-scene { opacity: .16; }
   footer { gap: .6rem; padding-block-start: .45rem; padding-block-end: calc(.45rem + env(safe-area-inset-bottom)); }
