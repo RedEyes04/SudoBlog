@@ -1,35 +1,63 @@
-<p align="right">
-  <sub>
-    <a href="README_EN.md">English</a> | <b>中文</b>
-  </sub>
-</p>
+# SudoBlog
 
-<p align="center">
-  <img width="3018" height="1494" alt="PixPin_2026-07-25_16-50-07" src="https://github.com/user-attachments/assets/6bfb1eed-79b1-464e-8741-301466584d78" />
-</p>
+中文 · [English](README_EN.md)
 
-终端风格的个人博客系统，带后台管理面板。访客通过命令浏览内容，后台提供可视化编辑器、图片管理和友链审核。
+**在像素屋顶打开终端，写文章、逛友链、摸摸猫。**
 
-Vue 3 + Express，无数据库 —— 文章存 Markdown，配置存 JSON。设计灵感来自 [LiveTerm](https://github.com/Cveinnt/LiveTerm)。
+SudoBlog 是一个可自托管的像素风终端博客。屋顶的天色随访客本地时间变化，文章、项目和友链都能用命令打开。也可以直接点击首页菜单，或把鼠标移到屏幕顶部唤出导航。
 
----
+![SudoBlog 首页，像素城市上空亮着一轮月亮，屋顶的猫蹲在终端旁](docs/screenshots/home.webp)
 
-## 展示
+[界面导览](#tour) · [部署到宝塔](#deploy) · [本地启动](#local) · [后台与备份](#admin) · [命令表](#commands) · [开发计划](#roadmap) · [开发参考](#dev)
 
-<details open>
-<summary><b>访客端 — 终端博客</b></summary>
-<br />
-<img width="3018" height="1494" alt="PixPin_2026-07-25_16-50-07" src="https://github.com/user-attachments/assets/6bfb1eed-79b1-464e-8741-301466584d78" />
-</details>
+<a id="tour"></a>
+## 从屋顶出发
+
+```console
+visitor@sudoblog ~ $ cd posts
+visitor@sudoblog ~/posts $ search #Hexo
+```
+
+在文章库里按年份或标签浏览，也可以搜索正文。读到一半关掉页面，下次还能接着那个位置读。回到首页后，可以换几条命令，去看看别的地方。
+
+| `vim about.md` · 关于 | `vim friends.md` · 友链 |
+| --- | --- |
+| ![关于页的像素书桌、双语简介与技术栈](docs/screenshots/about.webp) | ![友链页的像素列车、站点列表和申请按钮](docs/screenshots/friends.webp) |
+| 在像素书桌旁切换中英文简介，翻看技术栈。 | 选一站或随机出发，访问朋友的博客，也可以申请友链。 |
+
+| `project` · 项目 | `gear` · 装备 |
+| --- | --- |
+| ![项目页的像素工作台与 GitHub 贡献日历](docs/screenshots/projects.webp) | ![装备间展示 iPhone 的像素图与装备清单](docs/screenshots/gear.webp) |
+| 查看全部项目、置顶项目和 GitHub 贡献日历。 | 用方向键或滑动切换装备，点击展台查看原图。 |
 
 <details>
-<summary><b>后台管理</b></summary>
-<br />
-<img alt="admin" src="https://github.com/user-attachments/assets/911d1342-fe8e-4bb5-b330-11cfac2c0f35" />
+<summary>展开终端命令、猫咪、磁带播放器和旅行记录</summary>
+
+![展开 More commands 后的终端首页](docs/screenshots/commands.webp)
+
+输入 `help` 看命令列表，用 **Tab** 补全，按 **Ctrl+K / ⌘K** 搜索。想换个天色，可以试试 `weather rain` 或 `weather meteor`。
+
+| `cat` · 屋顶的猫 | `music` · 磁带播放器 |
+| --- | --- |
+| ![像素猫面板提供抚摸、喂食和睡觉按钮](docs/screenshots/cat.webp) | ![磁带播放器提供播放控制和音量调节](docs/screenshots/music.webp) |
+| 摸摸它，喂它吃东西，或者让它睡一会儿。 | 播放一盘磁带，给阅读留一点背景音乐。 |
+
+| `passport` · 旅行护照 | `achievements` · 成就 |
+| --- | --- |
+| ![旅行护照显示已访问站点的印章](docs/screenshots/passport.webp) | ![成就面板列出已解锁和待解锁的成就](docs/screenshots/achievements.webp) |
+| 访问友链站点，给自己的护照盖个章。 | 读文章、摸猫、逛友链时解锁成就。 |
+
 </details>
 
----
+前台使用 Vue 3、TypeScript 和 Canvas。Express 提供网页、后台和 API。文章存为 Markdown，配置存为 JSON，无需另装数据库。
 
+<a id="roadmap"></a>
+## 还在开发
+
+- **装备像素画** · 装备间已经可以展示像素图和照片。接下来会给更多型号补专属像素画，也在做新增装备时更方便的配图流程。
+- **写作时上传到自定义图床** · 计划在编辑器里选择图片或粘贴截图，上传到自己配置的图床，再把返回的图片链接插入文章。
+
+<a id="commands"></a>
 ## 访客端命令
 
 | 命令 | 说明 |
@@ -76,6 +104,7 @@ Vue 3 + Express，无数据库 —— 文章存 Markdown，配置存 JSON。设�
 
 ---
 
+<a id="admin"></a>
 ## 后台功能
 
 - 仪表盘按 UTC 日历展示近 14 天浏览量和访客数。访客数按浏览器随机标识去重，服务端仅保留当天的标识摘要，统计文件为 `data/analytics.json`。
@@ -95,6 +124,7 @@ Vue 3 + Express，无数据库 —— 文章存 Markdown，配置存 JSON。设�
 
 ---
 
+<a id="local"></a>
 ## 快速开始
 
 需要 Node.js 20.19+。
@@ -125,6 +155,7 @@ npm run dev                                 # localhost:5173
 
 ---
 
+<a id="dev"></a>
 ## 测试和运行时数据
 
 安装前后端依赖后，在仓库根目录运行 `npm test`，执行隔离的接口测试和前端类型检查。用 `npm run build` 构建前端，`npm --prefix server run build` 编译后端。
@@ -133,6 +164,7 @@ npm run dev                                 # localhost:5173
 
 生产环境请配置随机的 `JWT_SECRET`。留空或使用示例值时，服务每次启动都会生成新密钥，旧会话随之失效。
 
+<a id="deploy"></a>
 ## 构建部署
 
 ### 本地构建

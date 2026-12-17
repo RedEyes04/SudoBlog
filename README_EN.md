@@ -1,35 +1,63 @@
-<p align="right">
-  <sub>
-    <b>English</b> | <a href="README.md">中文</a>
-  </sub>
-</p>
+# SudoBlog
 
-<p align="center">
-  <img width="3018" height="1494" alt="PixPin_2026-07-25_16-50-07" src="https://github.com/user-attachments/assets/6bfb1eed-79b1-464e-8741-301466584d78" />
-</p>
+[中文](README.md) · English
 
-A terminal-styled personal blog with an admin dashboard. Visitors navigate via commands, while the admin panel provides a visual editor, image management, and friend-link moderation.
+**Open a terminal on a pixel rooftop. Read a post, visit a friend, or pet the cat.**
 
-Vue 3 + Express, no database — posts are Markdown files, config is JSON. Design inspired by [LiveTerm](https://github.com/Cveinnt/LiveTerm).
+SudoBlog is a self-hosted terminal blog with a pixel skyline that changes with the visitor's local time. Open posts, projects, and friends' blogs by typing commands, using the home menu, or moving the pointer to the top edge to reveal navigation.
 
----
+![SudoBlog home screen with a terminal, a pixel skyline, and a cat on the roof](docs/screenshots/home.webp)
 
-## Showcase
+[Screenshot tour](#tour) · [Deployment](#deploy) · [Local setup](#local) · [Admin and backups](#admin) · [Commands](#commands) · [Roadmap](#roadmap) · [Development](#dev)
 
-<details open>
-<summary><b>Visitor — terminal blog</b></summary>
-<br />
-<img width="3018" height="1494" alt="PixPin_2026-07-25_16-50-07" src="https://github.com/user-attachments/assets/6bfb1eed-79b1-464e-8741-301466584d78" />
-</details>
+<a id="tour"></a>
+## Explore from the rooftop
+
+```console
+visitor@sudoblog ~ $ cd posts
+visitor@sudoblog ~/posts $ search #Hexo
+```
+
+Browse posts by year or tag, search the full text, and pick up where you left off. Back at the home prompt, try another command to explore the site.
+
+| `vim about.md` · About | `vim friends.md` · Friends |
+| --- | --- |
+| ![About page with a pixel desk, bilingual bio, and tech stack](docs/screenshots/about.webp) | ![Friends page with a pixel train, a list of stops, and a link request button](docs/screenshots/friends.webp) |
+| Visit the pixel desk, switch bio languages, and browse the author's tools. | Choose a stop or take a random trip to a friend's blog. You can also request a link. |
+
+| `project` · Projects | `gear` · Gear |
+| --- | --- |
+| ![Projects page with a pixel workbench and the GitHub contribution calendar](docs/screenshots/projects.webp) | ![Gear page with a pixel iPhone and an inventory of equipment](docs/screenshots/gear.webp) |
+| Browse the full project list, pinned projects, and GitHub activity. | Swipe or use the arrow keys to change items. Click the display stand to view a photo. |
 
 <details>
-<summary><b>Admin — dashboard</b></summary>
-<br />
-<img alt="admin" src="https://github.com/user-attachments/assets/911d1342-fe8e-4bb5-b330-11cfac2c0f35" />
+<summary>See the terminal commands, cat, cassette player, and travel records</summary>
+
+![Terminal homepage with the More commands menu expanded](docs/screenshots/commands.webp)
+
+Type `help` for the command list, press **Tab** to autocomplete, or use **Ctrl+K / ⌘K** to search. Try `weather rain` or `weather meteor` to change the sky.
+
+| `cat` · Rooftop cat | `music` · Cassette player |
+| --- | --- |
+| ![Pixel cat panel with Pet, Feed, and Sleep buttons](docs/screenshots/cat.webp) | ![Cassette player with playback and volume controls](docs/screenshots/music.webp) |
+| Pet the cat, feed it, or let it nap. | Put on a cassette while you read. |
+
+| `passport` · Travel passport | `achievements` · Achievements |
+| --- | --- |
+| ![Travel passport showing stamps from visited sites](docs/screenshots/passport.webp) | ![Achievements panel showing unlocked and remaining achievements](docs/screenshots/achievements.webp) |
+| Collect a stamp when you visit a friend's blog. | Unlock achievements by reading, petting the cat, and visiting stops. |
+
 </details>
 
----
+Vue 3, TypeScript and Canvas power the interface. Express serves the pages and API. Posts live in Markdown files and settings in JSON, so there is no database to install.
 
+<a id="roadmap"></a>
+## In development
+
+- **Pixel art for gear** · The gear page already displays sprites and photos. Work is underway on dedicated art for more models and an easier way to add artwork for new items.
+- **Custom image hosting in the editor** · The plan is to choose a file or paste a screenshot, upload it to your configured image host, and insert the returned URL into the post.
+
+<a id="commands"></a>
 ## Visitor Commands
 
 | Command | Description |
@@ -75,6 +103,7 @@ Type `admin` (default; configurable in `data/config.json`) in the terminal. The 
 
 ---
 
+<a id="admin"></a>
 ## Admin Features
 
 - The dashboard shows 14 days of UTC traffic. Visitors are counted per browser using a random identifier. Only today's hashes are kept in `data/analytics.json`.
@@ -89,6 +118,7 @@ Type `admin` (default; configurable in `data/config.json`) in the terminal. The 
 
 ---
 
+<a id="local"></a>
 ## Getting Started
 
 Requires Node.js 20.19+.
@@ -119,12 +149,14 @@ A single Vue application serves both blog and admin — `main.ts` checks the URL
 
 ---
 
+<a id="dev"></a>
 ## Tests and runtime data
 
 Run `npm test` at the repository root after installing both sets of dependencies. It runs isolated API tests and frontend type checks. Compile the backend with `npm --prefix server run build`.
 
 Visitors can only read published posts. Admin requests include a bearer token for drafts. The frontend reads data through the API. Back up the Git-ignored `data/credentials.json` and `data/smtp.json` privately. Saving legacy settings moves inline SMTP settings to the private file. Set a random `JWT_SECRET` in production. A missing or placeholder secret generates a per-process key, invalidating sessions on restart.
 
+<a id="deploy"></a>
 ## Build
 
 ```bash
