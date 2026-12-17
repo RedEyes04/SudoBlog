@@ -129,7 +129,7 @@ For later releases, run `bash sudoblog-update.sh` in that directory. To select a
 
 ### Automatic image publishing
 
-In **Settings → Secrets and variables → Actions**, add a Docker Hub read/write token as the repository secret `DOCKERHUB_TOKEN`. Set the repository variable `DOCKERHUB_USERNAME` to override the default account `redeyes04`.
+In **Settings → Secrets and variables → Actions**, add a Docker Hub read/write token. The workflow checks `DOCKERHUB_TOKEN` first, then `DOCKER`, the secret used in this repository. Set the repository variable `DOCKERHUB_USERNAME` to override the default account `redeyes04`.
 
 Each push to `dev` triggers the [publish workflow](.github/workflows/dockerhub.yml). It runs API tests and type checks, then builds and publishes Linux AMD64 and ARM64 images. Each build gets a `sha-<full commit hash>` tag. The `latest` tag follows `dev`. Pushing a Git tag such as `v1.2.3` also publishes the corresponding image tag. You can run the workflow manually from Actions.
 

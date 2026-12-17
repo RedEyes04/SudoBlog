@@ -141,7 +141,7 @@ bash sudoblog-update.sh
 
 ### 从 GitHub 自动发布镜像
 
-维护者在仓库的 **Settings → Secrets and variables → Actions** 中添加密钥 `DOCKERHUB_TOKEN`，值为 Docker Hub 的读写令牌。默认账号是 `redeyes04`，可用仓库变量 `DOCKERHUB_USERNAME` 指定其他账号。
+维护者在仓库的 **Settings → Secrets and variables → Actions** 中添加 Docker Hub 读写令牌。工作流优先读取 `DOCKERHUB_TOKEN`，也支持本仓库使用的 `DOCKER` 密钥。默认账号是 `redeyes04`，可用仓库变量 `DOCKERHUB_USERNAME` 指定其他账号。
 
 推送到 `dev` 后，[发布工作流](.github/workflows/dockerhub.yml) 自动运行接口测试和类型检查，构建 Linux AMD64、ARM64 镜像并推送到 Docker Hub。每次构建都有 `sha-完整提交哈希` 标签，`latest` 跟随 `dev`。推送 `v1.2.3` 这样的 Git 标签会额外发布同名镜像。也可以在 Actions 中手动运行工作流。
 
