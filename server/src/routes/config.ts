@@ -10,7 +10,7 @@ function dataPath(): string {
   return path.resolve(process.cwd(), '..', 'data', 'config.json')
 }
 
-const destinations = ['home','posts-list','projects','gear','friends','about','guestbook']
+const destinations = ['home','posts-list','diary','projects','gear','friends','about','guestbook']
 
 export function validDisplaySettings(site: Record<string, unknown>) {
   if (!site || typeof site !== 'object' || Array.isArray(site)) return false

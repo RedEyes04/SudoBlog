@@ -40,7 +40,7 @@ before(async () => {
   const index = path.join(root,'index.html')
   fs.writeFileSync(index,'<html><head><title>Blog</title></head><body></body></html>')
   app.use('/site',(await import('./src/routes/discovery.ts')).discovery(index))
-  for (const route of ['auth', 'config', 'posts', 'images', 'projects', 'comments', 'friends']) {
+  for (const route of ['auth', 'config', 'posts', 'images', 'projects', 'comments', 'friends', 'diary']) {
     app.use('/' + route, (await import('./src/routes/' + route + '.ts')).default)
   }
   server = app.listen(0, '127.0.0.1')
@@ -57,6 +57,31 @@ after(() => {
   if (path.dirname(root) === os.tmpdir() && path.basename(root).startsWith('sudoblog-test-')) {
     fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 })
   }
+})
+
+test('diary drafts stay private through publishing, backup and restore', async () => {
+  const draft = { date: '2026-03-01', carrier: 'bird', text: 'Private note', published: false }
+  assert.equal((await request('/diary/admin')).status, 401)
+  assert.equal((await request('/diary', 'POST', draft)).status, 401)
+  assert.equal((await request('/diary', 'POST', { ...draft, date: '2026-02-29' }, auth)).status, 400)
+  assert.equal((await request('/diary', 'POST', { ...draft, title: 'a'.repeat(81) }, auth)).status, 400)
+  const { id } = await (await request('/diary', 'POST', draft, auth)).json()
+  assert.equal((await (await request('/diary/admin','GET',undefined,auth)).json())[0].text, draft.text)
+  const backup = await (await request('/archive', 'GET', undefined, auth)).json()
+  assert.equal(backup.diary[0].id, id)
+  const published = { ...draft, title: 'Sky mail', text: 'Hello\nworld', published: true }
+  assert.equal((await request('/diary/' + id, 'PUT', published)).status, 401)
+  assert.equal((await request('/diary/' + id, 'PUT', published, auth)).status, 200)
+  const oldBackup = { ...backup }
+  delete oldBackup.diary
+  assert.equal((await request('/archive', 'POST', oldBackup, auth)).status, 200)
+  assert.deepEqual(await (await request('/diary?recent=1')).json(), [{ id, ...published }])
+  assert.equal((await (await request('/archive', 'GET', undefined, auth)).json()).diary[0].title, published.title)
+  assert.equal((await request('/archive', 'POST', backup, auth)).status, 200)
+  assert.deepEqual(await (await request('/diary')).json(), [])
+  assert.deepEqual(await (await request('/diary?recent=1')).json(), [])
+  assert.equal((await request('/diary/' + id, 'DELETE')).status, 401)
+  assert.equal((await request('/diary/' + id, 'DELETE', undefined, auth)).status, 204)
 })
 
 test('public config omits SMTP and saving an empty password preserves the stored secret', async () => {
@@ -307,7 +332,7 @@ test('first-run setup creates exactly one administrator without a setup code', a
 test('navigation and tab settings survive backup and render escaped titles', async () => {
   const site = {
     navMode:'fixed', navHint:false, navBrand:'REDEYES', favicon:'/photo.png', thumbnail:'/images/card.webp',
-    navItems:[{mode:'gear',label:'Kit',visible:true}],
+    navItems:[{mode:'gear',label:'Kit',visible:true},{mode:'diary',label:'Diary',visible:true}],
     homeTitle:'Hello <Terminal>', pageTitleTemplate:'{site} / {page}'
   }
   const save = site => request('/config','PUT',{site},auth)

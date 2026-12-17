@@ -46,6 +46,7 @@ npm-debug.log*
 
 data/analytics.json*
 data/comments.json*
+data/diary.json*
 data/versions/
 .sudoblog-update.lock
 .sudoblog-update.*/

@@ -13,6 +13,7 @@ import configRoutes, { readSiteConfig } from './routes/config.js'
 import imagesRoutes from './routes/images.js'
 import githubRoutes from './routes/github.js'
 import projectsRoutes from './routes/projects.js'
+import diaryRoutes from './routes/diary.js'
 
 import comments from './routes/comments.js'
 import insights from './routes/insights.js'
@@ -48,6 +49,7 @@ app.use('/api/config', configRoutes)
 app.use('/api/images', imagesRoutes)
 app.use('/api/github', githubRoutes)
 app.use('/api/projects', projectsRoutes)
+app.use('/api/diary', diaryRoutes)
 app.use('/api/comments', comments)
 app.use('/api/insights', insights)
 // Health check
