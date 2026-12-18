@@ -477,3 +477,41 @@ test('link applications and manual tests use private notification settings and p
   assert.equal(failure.status,502)
   assert.match((await failure.json()).error,/SMTP connection failed/)
 })
+
+test('diary discussion follows publication, isolates replies and links to the correct letter', async () => {
+  const sent = []
+  mock.method(nodemailer,'createTransport',() => ({sendMail:async mail => {sent.push(mail)}}))
+  const admin = '/comments/admin'
+  await request(admin+'/identity','PUT',{id:'Postmaster',email:'owner@example.org'},auth)
+  await request(admin,'PUT',{mode:'review'},auth)
+  await request('/config','PUT',{smtp:{host:'smtp.example.org',from:'blog@example.org',notifyReplies:true,notifyComments:true}},auth)
+  const draft = {date:'2026-04-01',carrier:'auto',title:'Sky',text:'New day',published:false}
+  const create = async body => '/diary/'+(await (await request('/diary','POST',body,auth)).json()).id
+  const page = await create(draft)
+  const other = await create({...draft,published:true})
+  const get = key => request('/comments?page='+encodeURIComponent(key))
+  const list = async key => (await (await get(key)).json()).items
+  const post = extra => request('/comments','POST',{page,name:'Reader',text:'Hello',email:'reader@example.org',...extra})
+  assert.equal((await get(page)).status,404)
+  assert.equal((await post()).status,400)
+  await request(page,'PUT',{...draft,published:true},auth)
+  assert.equal((await post()).status,201)
+  assert.deepEqual(await list(page),[])
+  const board = await (await request(admin,'GET',undefined,auth)).json()
+  const item = board.items.find(i=>i.page===page)
+  assert.equal(board.diaryTitles[page],draft.title)
+  assert.equal(item.status,'pending')
+  assert.equal((await request(admin+'/'+item.id,'PUT',{status:'published'},auth)).status,200)
+  assert.equal((await post({page:other,parent:item.id})).status,400)
+  assert.equal((await request(admin+'/'+item.id,'POST',{text:'Welcome'},auth)).status,201)
+  assert.deepEqual((await list(page)).map(i=>i.owner),[false,true])
+  assert.deepEqual(await list(other),[])
+  assert.equal(sent[0].to.address,'owner@example.org')
+  assert.equal(sent[1].to.address,'reader@example.org')
+  assert.ok(sent[1].text.includes('/#'+page))
+  await request(page,'PUT',draft,auth)
+  assert.equal((await get(page)).status,404)
+  assert.equal((await post()).status,400)
+  await request(page,'DELETE',undefined,auth)
+  assert.equal((await get(page)).status,404)
+})

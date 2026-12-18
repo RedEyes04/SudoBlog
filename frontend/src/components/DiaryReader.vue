@@ -7,10 +7,17 @@ import type { DiaryEntry } from '../types/diary'
 import DiarySky from './DiarySky.vue'
 import DiarySprite from './DiarySprite.vue'
 import DiaryStamp from './DiaryStamp.vue'
+import CommentBoard from './CommentBoard.vue'
 
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ title: [value: string] }>()
 const root = ref<HTMLElement>()
+const comments = ref<HTMLElement>()
+const commentCount = ref<number>()
+function showComments() {
+  comments.value?.focus({preventScroll:true})
+  comments.value?.scrollIntoView({behavior:document.querySelector('.terminal-shell.paused')?'auto':'smooth'})
+}
 const entries = ref<DiaryEntry[]>([])
 const index = computed(() => entries.value.findIndex(item => item.id === props.id))
 const entry = computed(() => entries.value[index.value])
@@ -55,7 +62,7 @@ async function load() {
   const controller = new AbortController()
   request = controller
   failed.value = false
-  loading.value = true
+  if (!entries.value.length) loading.value = true
   try {
     const result = await fetchDiary(controller.signal)
     if (!controller.signal.aborted) entries.value = result
@@ -68,6 +75,7 @@ async function load() {
 
 watch([entry, failed], () => emit('title', !failed.value && entry.value ? diaryTitle(entry.value) : ''))
 watch(() => props.id, (_, previous) => {
+  commentCount.value = undefined
   if (!previous) mailboxScroll = root.value?.parentElement?.scrollTop ?? 0
 })
 watch(() => props.id, id => {
@@ -129,11 +137,17 @@ onUnmounted(() => {
             <div class="signature"><span>♥</span> {{ siteConfig.name || siteConfig.githubUsername || siteConfig.title }}</div>
             <div class="tools">
               <span class="number">Nº {{ String(entries.length-index).padStart(3,'0') }}</span>
-              <button @click="share">
+              <button aria-label="Go to comments" @click="showComments">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M2 3h16v11H9l-5 4v-4H2zM5 7h10M5 10h6"/>
+                </svg>
+                <span class="tool-label">Comments</span>{{ commentCount }}
+              </button>
+              <button aria-label="Copy link" @click="share">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M8 6H3v11h11v-5M7 13 17 3m-7 0h7v7"/>
                 </svg>
-                Copy link
+                <span class="tool-label">Copy link</span>
               </button>
               <button class="favorite" :aria-pressed="isStarred(id)" aria-label="Star letter" @click="star(id)">
                 <svg aria-hidden="true"><use href="#diary-star"/></svg>
@@ -144,6 +158,9 @@ onUnmounted(() => {
             <a v-if="newer" :href="'#/diary/' + newer.id">← Newer</a>
             <a v-if="older" class="older" :href="'#/diary/' + older.id">Older →</a>
           </nav>
+          <section ref="comments" tabindex="-1" aria-label="Diary comments">
+            <CommentBoard :key="entry.id" :page="'/diary/' + entry.id" class="replies" @count="commentCount=$event" />
+          </section>
         </template>
       </template>
       <template v-else>
@@ -273,6 +290,11 @@ article p {
 nav { margin-top:20px; font-size:15px }
 nav a { padding:10px 0; color:#c3afff }
 .older { margin-left:auto }
+.replies { border-top:1px dashed #51547a; padding-top:24px }
+section { scroll-margin-top:24px }
+.tools button { padding:0 6px }
+.replies :deep(form) { border-radius:7px; background:linear-gradient(135deg,#191d3c,#101730) }
+.replies :deep(.bar strong b) { color:#ffbd95 }
 @keyframes roll { to { transform:rotate(360deg) } }
 @keyframes pop { 50% { transform:scale(1.32) rotate(15deg) } }
 @keyframes arrive { from { transform:translateY(14px); opacity:0 } }
@@ -283,6 +305,8 @@ nav a { padding:10px 0; color:#c3afff }
   ul { gap:16px }
 }
 @media(max-width:760px) {
+  .tool-label { display:none }
+  .tools button { min-width:40px; justify-content:center }
   ul { grid-template-columns:1fr }
   .desk { padding:18px 0 38px }
   .toolbar { gap:16px; margin-bottom:14px }

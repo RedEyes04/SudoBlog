@@ -6,6 +6,7 @@ import { siteConfig } from '../data/config'
 import CommentAvatar from './CommentAvatar.vue'
 
 const props = defineProps<{ page:string }>()
+const emit = defineEmits<{ count:[value:number] }>()
 const items = ref<CommentEntry[]>([])
 const mode = ref<CommentMode>()
 const form = reactive({ name:'', email:'', website:'', text:'' })
@@ -37,6 +38,7 @@ async function load() {
     if (!res.ok) throw Error()
     const data = await res.json()
     items.value = data.items
+    emit('count', data.items.length)
     mode.value = data.mode
   } catch { error.value = 'Could not load comments. Try refreshing.' }
   finally { loading.value = false }

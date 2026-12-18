@@ -6,6 +6,7 @@ import path from 'node:path'
 import matter from 'gray-matter'
 import { authMiddleware } from '../middleware/auth.js'
 import { postsDir } from './posts.js'
+import { readDiary } from './diary.js'
 
 type Entry = {
   id: string
@@ -35,6 +36,10 @@ function save(board: Board) {
 function validPage(page: unknown): page is string {
   if (typeof page !== 'string') return false
   if (['/guestbook','/about','/projects'].includes(page)) return true
+  if (page.startsWith('/diary/')) {
+    const id = page.slice('/diary/'.length)
+    return readDiary().some(entry => entry.published && entry.id === id)
+  }
   if (!/^\/posts\/[^/\\:\x00-\x1f]+$/.test(page)) return false
   const name = page.slice(7) + '.md'
   return fs.existsSync(postsDir()) && fs.readdirSync(postsDir()).includes(name) &&
@@ -166,7 +171,18 @@ router.get('/admin/count', (_req,res) => {
   res.set('Cache-Control','no-store').json({count})
 })
 router.get('/admin', (_req,res) => {
-  res.set('Cache-Control','no-store').json({ ...read(), commentMail:commentMailStatus() })
+  const board = read()
+  const pages = new Set(board.items.map(item => item.page).filter(page => page.startsWith('/diary/')))
+  const diaryTitles: Record<string,string> = {}
+  if (pages.size) {
+    for (const entry of readDiary()) {
+      const page = '/diary/' + entry.id
+      if (entry.published && pages.has(page)) {
+        diaryTitles[page] = entry.title || Array.from(entry.text.split('\n')[0]).slice(0,36).join('') || entry.date
+      }
+    }
+  }
+  res.set('Cache-Control','no-store').json({ ...board, diaryTitles, commentMail:commentMailStatus() })
 })
 router.put('/admin/identity', (req,res) => {
   const id = clean(req.body?.id)
@@ -212,6 +228,7 @@ router.post('/admin/:id', (req,res) => {
   const item = board.items.find(i => i.id === req.params.id)
   const text = clean(req.body?.text)
   if (!item || !text || text.length > 2000) return res.sendStatus(400)
+  if (!validPage(item.page)) return res.status(404).json({error:'Page unavailable'})
   if (!visible(board,item.page).includes(item)) return res.status(409).json({error:'Publish the parent comment first.'})
   if (!board.identity) return res.status(409).json({error:'Set up your owner identity first.'})
   board.items.push({

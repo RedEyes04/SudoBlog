@@ -10,6 +10,10 @@ import type { CommentEntry, CommentMode } from '../../types/comment'
 type Row = CommentEntry & { email:string }
 const pendingComments = inject('pendingComments', ref(0))
 const rows = ref<Row[]>([])
+const diaryTitles = ref<Record<string,string>>({})
+function source(page:string) {
+  return diaryTitles.value[page] ? tr('Diary') + ' · ' + diaryTitles.value[page] : page
+}
 type Identity = { id:string, email:string }
 const identity = ref<Identity>()
 const editing = ref(false)
@@ -49,7 +53,7 @@ function statusOf(row:Row) {
 }
 const results = computed(() => rows.value.filter(i =>
   (filter.value === 'all' || filter.value === statusOf(i)) &&
-  [i.name,i.email,i.page,i.text].some(value => value.toLowerCase().includes(query.value.trim().toLowerCase()))
+  [i.name,i.email,i.page,source(i.page),i.text].some(value => value.toLowerCase().includes(query.value.trim().toLowerCase()))
 ).reverse())
 watch([filter,query], () => limit.value = 20)
 
@@ -67,6 +71,7 @@ async function load(change?: () => Promise<unknown>) {
     if (!Array.isArray(data.items)) throw new Error('Invalid comments API response')
     loadError.value = false
     rows.value = data.items
+    diaryTitles.value = data.diaryTitles || {}
     pendingComments.value = rows.value.filter(i => i.status === 'pending').length
     mode.value = data.mode
   } catch { loadError.value = true }
@@ -140,7 +145,7 @@ onMounted(() => load())
         <div class="info">
           <strong>{{ row.name }}</strong>
           <span>{{ row.owner ? tr('Owner') : row.email }}</span>
-          <a :href="'/#'+row.page" target="_blank" rel="noopener">{{ row.page }}</a>
+          <a :href="'/#'+row.page" target="_blank" rel="noopener">{{ source(row.page) }}</a>
           <span>{{ new Date(row.created).toLocaleString() }}</span>
           <b :class="statusOf(row)">{{ blocked.has(row.parent) ? tr('Hidden by parent') : tr(statuses[row.status]) }}</b>
         </div>
