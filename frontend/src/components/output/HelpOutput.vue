@@ -19,6 +19,7 @@ const primary = [
 ]
 const extra = [
   ['diary','Read the diary'],
+  ['inbox','Open notifications'],
   ['gear','My desk setup'],
   ['weather','Change the sky'],
   ['music','Cassette player'],

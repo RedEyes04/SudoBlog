@@ -9,6 +9,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AboutView: typeof import('./src/components/output/AboutView.vue')['default']
+    BroadcastIcon: typeof import('./src/components/BroadcastIcon.vue')['default']
     CommandIcon: typeof import('./src/components/output/CommandIcon.vue')['default']
     CommentAvatar: typeof import('./src/components/CommentAvatar.vue')['default']
     CommentBoard: typeof import('./src/components/CommentBoard.vue')['default']
@@ -47,6 +48,7 @@ declare module 'vue' {
     NLayoutSider: typeof import('naive-ui')['NLayoutSider']
     NMessageProvider: typeof import('naive-ui')['NMessageProvider']
     NModal: typeof import('naive-ui')['NModal']
+    NotificationCenter: typeof import('./src/components/NotificationCenter.vue')['default']
     NPopconfirm: typeof import('naive-ui')['NPopconfirm']
     NRadioButton: typeof import('naive-ui')['NRadioButton']
     NRadioGroup: typeof import('naive-ui')['NRadioGroup']

@@ -98,7 +98,6 @@ async function del(id: string) {
 async function pin(id: string, pinned: boolean) {
   try {
     await posts.togglePin(id, !pinned)
-    try { localStorage.setItem('sudo-pin-updated',String(Date.now())) } catch { /* Refresh on focus */ }
     message.success(pinned ? tr('Unpinned') : tr('Pinned'))
   } catch { }
 }

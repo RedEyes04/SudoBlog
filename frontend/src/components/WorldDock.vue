@@ -5,12 +5,13 @@ import { tapes, playing, toggleMusic, changeTrack, toggleAmbient, ambient, dispo
 import { friends } from '../data/friends'
 import { posts, searchPosts } from '../data/posts'
 import PixelCat from './PixelCat.vue'
+import { inboxOpen } from '../composables/notifications'
 
 const emit = defineEmits<{run:[cmd:string],open:[slug:string]}>()
 const dialog = ref<HTMLDialogElement>()
 const input = ref<HTMLInputElement>()
 const tabs = ['search','weather','music','cat','passport','achievements'] as const
-const words = ['cd posts','project','gear','diary','vim about.md','vim friends.md','guestbook','random','weather','music','cat','passport','achievements','neofetch','history','help','cd ~']
+const words = ['cd posts','project','gear','diary','inbox','vim about.md','vim friends.md','guestbook','random','weather','music','cat','passport','achievements','neofetch','history','help','cd ~']
 const query = ref('')
 const index = ref(0)
 const hits = ref(posts.value)
@@ -52,6 +53,7 @@ function choose(i:number) {
 function key(e:KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
+    inboxOpen.value = false
     panel.value = panel.value === 'search' ? undefined : 'search'
   }
 }

@@ -2,6 +2,10 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '../api'
 
+function notifyReaders() {
+  try { localStorage.setItem('sudo-posts-updated',String(Date.now())) } catch { /* Refresh on focus */ }
+}
+
 export interface PostSummary {
   id: string
   title: string
@@ -69,6 +73,7 @@ export const usePostsStore = defineStore('posts', () => {
     summary?: string
   }) {
     const { data } = await api.post('/posts', postData)
+    if (data.status==='publish') notifyReaders()
     await fetchPosts()
     return data
   }
@@ -88,17 +93,20 @@ export const usePostsStore = defineStore('posts', () => {
     },
   ) {
     const { data } = await api.put(`/posts/${id}`, postData)
+    notifyReaders()
     await fetchPosts()
     return data
   }
 
   async function deletePost(id: string) {
     await api.delete(`/posts/${id}`)
+    notifyReaders()
     await fetchPosts()
   }
 
   async function togglePin(id: string, pinned: boolean) {
     await api.put(`/posts/${id}`, { pinned })
+    notifyReaders()
     await fetchPosts()
   }
 

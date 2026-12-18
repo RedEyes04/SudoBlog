@@ -7,6 +7,7 @@ import { posts, searchPosts, loadPosts, loadPost, postsError } from '../data/pos
 import { loadFriends } from '../data/friends'
 import { siteConfig, adminConfig } from '../data/config'
 import { loadProjects } from '../data/projects'
+import { inboxOpen } from './notifications'
 
 const pages = {
   'diary.md': 'diary',
@@ -16,7 +17,7 @@ const pages = {
   'projects.md': 'projects',
   'guestbook.md': 'guestbook',
 } as const
-const commands = ['gear','diary','weather','music','cat','neofetch','history','random','guestbook','achievements','passport','banner', 'cd', 'clear', 'date', 'echo', 'help', 'ls', 'project', 'search', 'vim', 'whoami']
+const commands = ['gear','diary','inbox','weather','music','cat','neofetch','history','random','guestbook','achievements','passport','banner', 'cd', 'clear', 'date', 'echo', 'help', 'ls', 'project', 'search', 'vim', 'whoami']
 
 export function useTerminal() {
   const history = ref<HistoryEntry[]>([])
@@ -186,6 +187,7 @@ export function useTerminal() {
     const arg = cmd.slice(name.length).trim()
     if (mode.value === 'posts-list' && /^\d+$/.test(cmd)) return openByArgument(cmd, cmd)
     switch (name) {
+      case 'inbox': inboxOpen.value = true; break
       case 'weather': {
         const choice = weathers.find(w => w === arg)
         if (choice) weather.value = choice
@@ -298,7 +300,7 @@ export function useTerminal() {
   }
   function onStorage(event: StorageEvent) {
     if (event.key === 'sudo-projects-updated') void loadProjects()
-    if (event.key === 'sudo-pin-updated') void refreshLibrary()
+    if (event.key === 'sudo-posts-updated') void refreshLibrary()
   }
 
   onMounted(async () => {

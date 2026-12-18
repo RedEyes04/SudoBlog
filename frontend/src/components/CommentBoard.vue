@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { inboxHeaders, replyTarget } from '../composables/notifications'
 import type { CommentEntry, CommentMode } from '../types/comment'
 import { award } from '../composables/world'
 import { siteConfig } from '../data/config'
 import CommentAvatar from './CommentAvatar.vue'
 
 const props = defineProps<{ page:string }>()
-const emit = defineEmits<{ count:[value:number] }>()
+const emit = defineEmits<{ count:[value:number], jump:[] }>()
+const highlight = ref('')
+const board = ref<HTMLElement>()
 const items = ref<CommentEntry[]>([])
 const mode = ref<CommentMode>()
 const form = reactive({ name:'', email:'', website:'', text:'' })
@@ -40,10 +43,28 @@ async function load() {
     items.value = data.items
     emit('count', data.items.length)
     mode.value = data.mode
+    const target = replyTarget.value
+    if (target?.page === props.page) {
+      replyTarget.value = undefined
+      const index = threads.value.findIndex(thread => thread.some(i => i.id === target.id))
+      if (index < 0) {
+        error.value = 'This reply is no longer available.'
+        board.value?.scrollIntoView({block:'center'})
+        return
+      }
+      limit.value = Math.max(limit.value,index+1)
+      highlight.value = target.id
+      emit('jump')
+      await nextTick()
+      const el = board.value?.querySelector<HTMLElement>('.highlight')
+      el?.focus({preventScroll:true})
+      el?.scrollIntoView({block:'center'})
+    }
   } catch { error.value = 'Could not load comments. Try refreshing.' }
   finally { loading.value = false }
 }
 onMounted(load)
+watch(replyTarget, target => { if (target?.page === props.page && !loading.value) void load() })
 
 function respond(item: CommentEntry) {
   reply.value = item
@@ -57,7 +78,7 @@ async function submit() {
   error.value = notice.value = ''
   try {
     const res = await fetch('/api/comments', {
-      method:'POST', headers:{'Content-Type':'application/json'},
+      method:'POST', headers:{'Content-Type':'application/json', ...inboxHeaders(true)},
       body:JSON.stringify({ ...form, page:props.page, parent:reply.value?.id }),
     })
     const data = await res.json()
@@ -76,7 +97,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="board" @keydown.stop>
+  <div ref="board" class="board" @keydown.stop>
     <div class="bar">
       <strong><b>&gt;_</b> Comments <small>{{ items.length }}</small></strong>
       <button type="button" :disabled="loading || sending" @click="load">{{ loading ? 'Loading…' : '↻ Refresh' }}</button>
@@ -102,7 +123,7 @@ async function submit() {
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="!items.length && mode && mode !== 'closed' && !error && !notice">No messages yet. Say hello!</p>
     <div v-for="thread in threads.slice(0,limit)" :key="thread[0].id" class="thread">
-      <div v-for="item in thread" :key="item.id" class="entry" :class="{child:item.parent}">
+      <div v-for="item in thread" :key="item.id" class="entry" tabindex="-1" :class="{child:item.parent, highlight:item.id===highlight}">
         <CommentAvatar :name="item.name" :src="item.owner && siteConfig.avatar ? siteConfig.avatar : item.qqAvatar ? '/api/comments/avatar/'+item.id : ''"/>
         <div class="message">
           <div class="author">
@@ -146,6 +167,7 @@ b,.board a,.replying,[role=status],.board button:hover {color:#6debd7}
 .board .send:hover {color:#091827; background:#9df8eb}
 .thread { margin-top:1rem; border-top:1px solid var(--edge); }
 .entry { padding-top:1rem; align-items:flex-start; flex-wrap:nowrap; gap:.85rem; }
+.entry.highlight { padding:1rem; background:#71f3d910; border-left:3px solid var(--green); box-shadow:0 0 22px #71f3d913 }
 .child { margin:.45rem 0 0 1.2rem; padding:.7rem 0 0 1.2rem; border-left:1px solid var(--edge); }
 .message {flex:1; min-width:0}
 .copy {white-space:pre-wrap; margin:.35rem 0}

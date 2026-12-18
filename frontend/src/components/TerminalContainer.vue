@@ -10,6 +10,7 @@ import TerminalNav from './TerminalNav.vue'
 import { hour, award, panel, light } from '../composables/world'
 import WeatherLayer from './WeatherLayer.vue'
 import WorldDock from './WorldDock.vue'
+import NotificationCenter from './NotificationCenter.vue'
 import PixelCat from './PixelCat.vue'
 import NightScene from './NightScene.vue'
 import DiaryFlight from './DiaryFlight.vue'
@@ -31,6 +32,7 @@ const fullscreen = computed(() => mode.value !== 'home' && mode.value !== 'posts
 const illustrated = computed(() => ['about','friends','projects','gear','guestbook','diary','posts-list','post-detail'].includes(mode.value))
 const active = computed(() => mode.value === 'post-detail' ? 'posts-list' : mode.value)
 const landing = computed(() => mode.value === 'home' && history.value[0]?.type === 'banner')
+const reading = computed(() => currentPost.value ? '/posts/' + currentPost.value.slug : diaryId.value ? '/diary/' + diaryId.value : '')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const paused = ref(reducedMotion.matches || localStorage.getItem('sudoblog-motion') === 'off')
 const starting = ref(!paused.value && !window.location.hash)
@@ -150,6 +152,7 @@ function moveSelection(direction: 'up' | 'down') {
           target="_blank" rel="noopener">{{ siteConfig.beian }}</a>
         <div class="controls">
           <WorldDock @run="run" @open="openPost" />
+          <NotificationCenter :landing="landing" :starting="starting" :reading="reading" />
           <button class="motion" :aria-label="paused ? 'Play motion' : 'Pause motion'"
             :title="paused ? 'Play motion' : 'Pause motion'" @click="toggleMotion">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">

@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
       </section>
       <button class="top" @click="cancelRestore();scroller?.scrollTo(0,0)">↑ Back to top</button>
       <!-- Comments -->
-      <CommentBoard class="comment-section" :page="'/posts/' + post.slug" />
+      <CommentBoard class="comment-section" :page="'/posts/' + post.slug" @jump="cancelRestore" />
     </div>
 
     <!-- TOC floating sidebar (right side) -->

@@ -76,6 +76,7 @@ async function load() {
 watch([entry, failed], () => emit('title', !failed.value && entry.value ? diaryTitle(entry.value) : ''))
 watch(() => props.id, (_, previous) => {
   commentCount.value = undefined
+  if (props.id && !entry.value) void load()
   if (!previous) mailboxScroll = root.value?.parentElement?.scrollTop ?? 0
 })
 watch(() => props.id, id => {
