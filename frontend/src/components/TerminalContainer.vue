@@ -28,7 +28,7 @@ const {
 const terminal = ref<HTMLElement>()
 const input = ref<InstanceType<typeof TerminalInput>>()
 const fullscreen = computed(() => mode.value !== 'home' && mode.value !== 'posts-list')
-const illustrated = computed(() => ['about','friends','projects','gear','guestbook','diary'].includes(mode.value))
+const illustrated = computed(() => ['about','friends','projects','gear','guestbook','diary','posts-list','post-detail'].includes(mode.value))
 const active = computed(() => mode.value === 'post-detail' ? 'posts-list' : mode.value)
 const landing = computed(() => mode.value === 'home' && history.value[0]?.type === 'banner')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -100,7 +100,7 @@ function startSearch() {
 }
 
 function scrollToSelection() {
-  terminal.value?.querySelector('.history-entry:last-child .selected')?.scrollIntoView({ block: 'nearest' })
+  terminal.value?.querySelector('.posts-list .selected')?.scrollIntoView({ block: 'nearest' })
 }
 
 function moveSelection(direction: 'up' | 'down') {
@@ -120,8 +120,8 @@ function moveSelection(direction: 'up' | 'down') {
         <NightScene v-if="!illustrated" :paused="paused || fullscreen" />
         <WeatherLayer />
         <button v-if="landing" aria-label="Meet the rooftop cat" class="rooftop" @click="panel='cat'"></button>
-        <main v-if="fullscreen" :key="currentPost?.slug || mode" class="fullscreen-content" :class="{ studio: illustrated, postoffice: mode === 'diary' }">
-          <PostDetail v-if="currentPost" :post="currentPost" />
+        <main v-if="fullscreen" :key="currentPost?.slug || mode" class="fullscreen-content" :class="{ studio: illustrated, panoramic: ['diary','projects','post-detail'].includes(mode) }">
+          <PostDetail v-if="currentPost" :post="currentPost" @back="back" />
           <DiaryReader v-else-if="mode === 'diary'" :id="diaryId" @title="diaryPageTitle = $event" />
           <AboutView v-else-if="mode === 'about'" :about="aboutData" :paused="paused" />
           <FriendsList v-else-if="mode === 'friends' || mode === 'guestbook'" :guestbook="mode === 'guestbook'" :friends="friends" />
@@ -137,7 +137,7 @@ function moveSelection(direction: 'up' | 'down') {
           :class="{ inline: fullscreen }" @click="focusTerminal">
           <DiaryFlight v-if="landing" />
           <div class="transcript">
-            <TerminalHistory :history="history" :selected="selected" @run="run" @open="openPost" @search="startSearch" />
+            <TerminalHistory :history="history" :selected="selected" :library="mode === 'posts-list'" @run="run" @open="openPost" @search="startSearch" />
           </div>
         </div>
       </div>
@@ -165,8 +165,8 @@ function moveSelection(direction: 'up' | 'down') {
 </template>
 
 <style scoped>
-.terminal-shell:has(.posts-list) .transcript{width:min(100%,68rem);margin-inline:auto}
-.terminal-shell:has(.posts-list) .night-scene{opacity:.13}
+.terminal-body:has(.posts-list) { padding:0; background:#100f20 }
+.terminal-body:has(.posts-list) .transcript { width:100% }
 .terminal-shell[data-light=day] .studio{background-color:#10243b}
 .terminal-shell[data-light=dusk] .studio{background-color:#21182b}
 .terminal-shell[data-light=dawn] .studio{background-color:#221e39}
@@ -203,7 +203,7 @@ button.rooftop{position:absolute;left:74%;bottom:15%;width:12%;height:24%;z-inde
 .fullscreen .night-scene { opacity: .075; }
 .terminal-body, .fullscreen-content { flex: 1; overflow: auto; min-height: 0; }
 .fullscreen-content { padding-top: 2rem; animation: arrive .38s ease-out; }
-.fullscreen-content.postoffice { padding-top:0 }
+.fullscreen-content.panoramic { padding-top:0 }
 .studio {
   background:
     radial-gradient(ellipse at 78% 23%, #28235366, transparent 53%),

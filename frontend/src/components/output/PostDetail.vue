@@ -1,13 +1,27 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { onMounted, onBeforeUnmount, nextTick, ref } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import type { Post } from '../../types'
 import { views, read, award } from '../../composables/world'
 import { posts } from '../../data/posts'
 import CommentBoard from '../CommentBoard.vue'
+import PixelCanvas from '../PixelCanvas.vue'
+import { readingRoom } from '../../scene/library'
 
 const props = defineProps<{ post: Post }>()
+defineEmits<{back:[]}>()
+const contents = ref<HTMLDetailsElement>()
+const fontSize = ref(17)
+try {
+  const saved = Number(localStorage.getItem('sudo-reader-size'))
+  if(saved>=15 && saved<=23) fontSize.value = saved
+} catch { /* Use the default size. */ }
+function resizeText(step: number) {
+  cancelRestore()
+  fontSize.value = Math.max(15,Math.min(23,fontSize.value+step))
+  try { localStorage.setItem('sudo-reader-size',String(fontSize.value)) } catch { /* This visit only. */ }
+}
 
 // The parent keys this component by slug. Build the rendered article once per visit.
 const rendered = marked.parse(props.post.content, { async: false, breaks: true, gfm: true })
@@ -66,8 +80,12 @@ const tocItems = ref<{ id: string, text: string, level: number }[]>([])
 const activeId = ref('')
 let observer: IntersectionObserver | undefined
 
-function scrollToHeading(id: string) {
+async function scrollToHeading(id: string) {
   cancelRestore()
+  if (contents.value?.open) {
+    contents.value.open = false
+    await nextTick()
+  }
   document.getElementById(id)?.scrollIntoView({ behavior: document.querySelector('.terminal-shell.paused') ? 'auto' : 'smooth', block: 'start' })
   activeId.value = id
 }
@@ -159,17 +177,33 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="post-page">
+  <div class="reader">
     <div role="progressbar" aria-label="Reading progress" :aria-valuenow="progress" class="progress" :style="{width:progress+'%'}"/>
-    <!-- Main content -->
-    <div class="post-content">
-      <!-- Header -->
-      <div class="post-header">
+    <header>
+      <div class="backdrop"><PixelCanvas :paint="s=>readingRoom(s,true)" /></div>
+      <div class="post-header" :class="{wide:tocItems.length}">
+        <button class="return" @click="$emit('back')">← Bookshelf</button>
         <h1 class="post-title">{{ post.title }}</h1>
         <p v-if="post.subtitle" class="post-subtitle">{{ post.subtitle }}</p>
         <p class="post-date">{{ post.date }} · {{minutes}} min read <span v-if="views !== undefined"> · {{views}} {{views===1?'view':'views'}}</span></p>
-        <div class="tags"><a v-for="tag in post.tags" :key="tag" :href="'#/posts?q='+encodeURIComponent('#'+tag)">#{{tag}}</a></div>
       </div>
+    </header>
+    <div class="post-page">
+    <div class="post-content">
+      <div class="reading-tools">
+        <div class="tags">
+          <a v-for="tag in post.tags" :key="tag" :href="'#/posts?q='+encodeURIComponent('#'+tag)">#{{tag}}</a>
+        </div>
+        <div class="scale">
+          <button aria-label="Smaller text" :disabled="fontSize===15" @click="resizeText(-1)">A−</button>
+          <span>{{fontSize}}</span>
+          <button aria-label="Larger text" :disabled="fontSize===23" @click="resizeText(1)">A+</button>
+        </div>
+      </div>
+      <details ref="contents" v-if="tocItems.length" class="contents">
+        <summary>Contents · {{tocItems.length}}</summary>
+        <button v-for="item of tocItems" :key="item.id" :class="{'toc-h2':item.level===2}" @click="scrollToHeading(item.id)">{{item.text}}</button>
+      </details>
 
       <!-- Summary -->
       <div v-if="post.summary" class="post-summary">
@@ -179,7 +213,7 @@ onBeforeUnmount(() => {
       <hr class="divider" />
 
       <!-- Markdown body -->
-      <div ref="body" class="markdown-body" v-html="html" />
+      <div ref="body" class="markdown-body" :style="{fontSize:fontSize+'px'}" v-html="html" />
 
       <hr class="divider" />
 
@@ -205,13 +239,14 @@ onBeforeUnmount(() => {
             'toc-h2': item.level === 2,
             active: activeId === item.id,
           }"
-          role="button" tabindex="0" @keydown.enter="scrollToHeading(item.id)"
+          role="button" tabindex="0" @keydown.enter="scrollToHeading(item.id)" @keydown.space.prevent="scrollToHeading(item.id)"
           @click="scrollToHeading(item.id)"
         >
           {{ item.text }}
         </li>
       </ul>
     </nav>
+    </div>
   </div>
 </template>
 
@@ -219,13 +254,32 @@ onBeforeUnmount(() => {
 .progress{position:fixed;top:0;left:0;height:3px;z-index:20;background:linear-gradient(90deg,#78eedc,#bf97ff);pointer-events:none}
 .top,.tags a,.related a{font:inherit;font-size:.9em;text-decoration:none;background:none;border:none;color:var(--green);cursor:pointer;margin-right:1em}
 .related a{display:block;margin:1rem 0}
-.tags{margin-top:.6rem}
+.reader { background:linear-gradient(180deg,#181425,#0d1021 790px); min-height:100%; overflow-wrap:anywhere }
+header { position:relative; isolation:isolate; overflow:hidden; background:#131123 }
+.backdrop { position:absolute; z-index:-1; inset:0 0 auto; height:100%; max-height:360px; mask-image:linear-gradient(90deg,#0000 5%,#0002 43%,#000e 73%) }
+.backdrop::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,#161425,transparent 24%) }
+.post-header { padding:clamp(44px,6vh,66px) min(32%,410px) 38px 0; width:min(860px,90%); margin:auto; text-shadow:0 2px 5px #0b0926 }
+.post-header.wide { width:min(1112px,90%) }
+.return,.scale button,.contents button { border:0; background:none; font:inherit; cursor:pointer; color:#ffce8e }
+.return { font-size:14px; margin-bottom:18px }
+.return:hover,.scale button:hover { color:var(--green) }
+.reading-tools,.scale { display:flex; align-items:center; justify-content:space-between; gap:.5rem }
+.scale { border-radius:6px; border:1px solid #514056; color:#bfaecb; font-size:13px }
+.scale button { padding:7px 10px; min-width:40px }
+.scale button:disabled { opacity:.35; cursor:default }
+.contents { display:none; margin-top:18px; color:var(--gray); font-size:15px }
+.contents summary { cursor:pointer; color:#ffcf8b }
+.contents button { display:block; text-align:left; min-height:36px; color:inherit }
+.post-content :deep(.markdown-body table) { display:block; overflow-x:auto }
+.post-content :deep(.markdown-body :is(h1,h2,h3)) { color:#ffe2b5; scroll-margin-top:24px }
 .top{margin:1rem 0}
 .post-page .post-content{min-width:0}
 
 .post-page {
   min-height: 100%;
-  padding: 2rem;
+  width:90%;
+  margin:auto;
+  padding: 1.6rem 0;
   display: flex;
   gap: 2rem;
   justify-content: center;
@@ -252,7 +306,7 @@ onBeforeUnmount(() => {
   background: var(--bg-input);
   backdrop-filter: blur(6px);
   border: 1px solid var(--dark-gray);
-  border-left: 3px solid var(--green);
+  border-left: 3px solid #ffc387;
   border-radius: 6px;
   z-index: 10;
   transition: opacity 0.3s;
@@ -310,14 +364,11 @@ onBeforeUnmount(() => {
   padding-right: 0;
 }
 
-.post-header {
-  margin-bottom: 1.5rem;
-}
-
 .post-title {
-  color: var(--green);
-  font-size: 1.6em;
-  margin-bottom: 0.2em;
+  color:#fff0d6;
+  font-size:clamp(26px,3vw,40px);
+  line-height:1.4;
+  margin-bottom:.4em;
 }
 
 .post-subtitle {
@@ -327,11 +378,12 @@ onBeforeUnmount(() => {
 }
 
 .post-date {
-  color: var(--gray);
+  color: #ddd3ea;
   font-size: 0.85em;
 }
 
 .post-summary {
+  margin-top: 1.2rem;
   background: rgba(113, 243, 217, 0.08);
   border-left: 3px solid var(--green);
   padding: 0.6em 0.8em;
@@ -414,15 +466,20 @@ onBeforeUnmount(() => {
 }
 
 /* ── Responsive: hide TOC on narrow screens ── */
-@media (max-width: 1200px) {
+@media (max-width: 1150px) {
+  .contents { display:block }
+  .post-header.wide { width:min(860px,90%) }
   .toc-sidebar {
     display: none;
   }
 }
 
 @media (max-width: 768px) {
-  .post-page {
-    padding: 1rem;
-  }
+  .post-header { padding:110px 0 20px }
+  .backdrop { height:180px; mask-image:linear-gradient(0deg,transparent,#000 52%) }
+  .backdrop::after { background:linear-gradient(90deg,#141225e0,transparent 65%) }
+  .post-page { padding:1rem 0 }
+  .post-title { font-size:24px }
+  .return { margin-bottom:9px }
 }
 </style>
