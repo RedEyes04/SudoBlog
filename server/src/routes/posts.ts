@@ -27,6 +27,7 @@ export function toDateStr(v: unknown): string {
 }
 
 interface PostMeta {
+  publishedAt?: string
   title: string
   date: string
   subtitle?: string
@@ -148,6 +149,7 @@ router.post('/', authMiddleware, (req, res) => {
       title,
       date,
       status,
+      ...(status === 'publish' ? { publishedAt:new Date().toISOString() } : {}),
       pinned: req.body.pinned === true,
       tags,
     }
@@ -222,6 +224,7 @@ router.put('/:id', authMiddleware, (req, res) => {
       pinned: pinned ?? existing.data.pinned ?? false,
     }
 
+    if (meta.status === 'publish' && existing.data.status !== 'publish') meta.publishedAt = new Date().toISOString()
     const newContent = content !== undefined ? content.trim() : existing.content
     const fileContent = matter.stringify(newContent, meta)
 
@@ -310,6 +313,8 @@ router.post('/import', authMiddleware, importUpload.single('file'), (req, res) =
       cover: parsed.data.cover || '',
       pinned: parsed.data.pinned === true || parsed.data.pinned === 'true' || false,
     }
+    if (status === 'publish') meta.publishedAt = new Date().toISOString()
+    else delete meta.publishedAt
 
     const filePath = path.join(postsDir(), `${slug}.md`)
 

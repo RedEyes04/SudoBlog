@@ -40,7 +40,7 @@ before(async () => {
   const index = path.join(root,'index.html')
   fs.writeFileSync(index,'<html><head><title>Blog</title></head><body></body></html>')
   app.use('/site',(await import('./src/routes/discovery.ts')).discovery(index))
-  for (const route of ['auth', 'config', 'posts', 'images', 'projects', 'comments', 'friends', 'diary']) {
+  for (const route of ['auth', 'config', 'posts', 'images', 'projects', 'comments', 'friends', 'diary', 'notifications']) {
     app.use('/' + route, (await import('./src/routes/' + route + '.ts')).default)
   }
   server = app.listen(0, '127.0.0.1')
@@ -514,4 +514,90 @@ test('diary discussion follows publication, isolates replies and links to the co
   assert.equal((await post()).status,400)
   await request(page,'DELETE',undefined,auth)
   assert.equal((await get(page)).status,404)
+})
+
+const feed = async (headers={}) => (await request('/notifications','GET',undefined,headers)).json()
+test('only active announcements are broadcast and backups validate links', async () => {
+  const route = '/notifications/admin'
+  const create = (extra={}) => request(route,'POST',{
+    title:'Moving posts', text:'Almost ready', display:'cat', frequency:'once', pinned:false, published:true,
+    start:'', end:'', progress:30, link:'#/posts', ...extra,
+  },auth)
+  assert.equal((await request(route)).status,401)
+  assert.equal((await request(route,'POST',{})).status,401)
+  for (const link of ['javascript:alert(1)','//example.com','/\\example.com']) assert.equal((await create({link})).status,400)
+  assert.equal((await create({progress:101})).status,400)
+  await create({title:'draft',published:false})
+  await create({title:'past',end:new Date(Date.now()-1000).toISOString()})
+  await create({title:'later',start:new Date(Date.now()+60000).toISOString()})
+  const notice = await (await create()).json()
+  assert.deepEqual((await feed()).notices,[notice])
+  const backup = await (await request('/archive','GET',undefined,auth)).json()
+  assert.equal(backup.notices.items.length,4)
+  await request(route+'/'+notice.id,'DELETE',undefined,auth)
+  assert.deepEqual((await feed()).notices,[])
+  assert.equal((await request('/archive','POST',backup,auth)).status,200)
+  backup.notices.items[0].link='data:text/html,hello'
+  assert.equal((await request('/archive','POST',backup,auth)).status,400)
+  assert.deepEqual((await feed()).notices,[notice])
+})
+
+test('publish events use publish time, survive edits and disappear on withdrawal', async () => {
+  const draft={date:'2001-01-01',title:'Broadcast test',text:'not the title',published:false,carrier:'plane'}
+  const post=await (await request('/posts','POST',draft,auth)).json()
+  const letter=await (await request('/diary','POST',draft,auth)).json()
+  const pages=['/posts/'+post.id,'/diary/'+letter.id]
+  const events=async()=> (await feed()).updates.filter(u=>pages.includes(u.page)).sort((a,b)=>a.page.localeCompare(b.page))
+  assert.deepEqual(await events(),[])
+  const now=new Date().toISOString()
+  await request(pages[0],'PUT',{status:'publish'},auth)
+  await request(pages[1],'PUT',{...draft,published:true},auth)
+  const updates=await events()
+  assert.equal(updates.length,2)
+  assert.ok(updates.every(u=>u.created>=now))
+  await request(pages[0],'PUT',{pinned:true},auth)
+  await request(pages[1],'PUT',{...draft,text:'edited',published:true},auth)
+  assert.deepEqual(await events(),updates)
+  const toggle=(posts,diary)=>request('/notifications/admin/channels','PUT',{posts,diary,replies:true},auth)
+  await toggle(false,true)
+  assert.deepEqual((await events()).map(u=>u.page),[pages[1]])
+  await toggle(true,true)
+  await request(pages[0],'PUT',{status:'draft'},auth)
+  await request(pages[1],'DELETE',undefined,auth)
+  assert.deepEqual(await events(),[])
+})
+
+test('inbox replies are per device, exclude self replies and respect moderation',async()=>{
+  const route='/comments/admin'
+  const key={'X-Sudo-Inbox':'a'.repeat(64)}
+  const other={'X-Sudo-Inbox':'b'.repeat(64)}
+  const page='/projects'
+  const send=(headers,parent='')=>request('/comments','POST',{page,parent,text:'Signal!',name:'Jane',email:'jane@example.org'},headers)
+  const list=async()=> (await (await request('/comments?page='+page)).json()).items
+  await request(route,'PUT',{mode:'open'},auth)
+  assert.equal((await send(key)).status,201)
+  const root=(await list()).at(-1)
+  assert.equal(root.inboxHash,undefined)
+  assert.equal(root.unread,undefined)
+  const count=async()=> (await (await request(route+'/count','GET',undefined,auth)).json()).unread
+  const before=await count()
+  assert.ok(before>=1)
+  await request(route+'/seen','PUT',{ids:[root.id]},auth)
+  assert.equal(await count(),before-1)
+  await send(key,root.id)
+  assert.deepEqual((await feed(key)).replies,[])
+  await request(route,'PUT',{mode:'review'},auth)
+  await send(other,root.id)
+  assert.deepEqual((await feed(key)).replies,[])
+  const reply=(await (await request(route,'GET',undefined,auth)).json()).items.at(-1)
+  assert.equal(reply.inboxHash,undefined)
+  await request(route+'/'+reply.id,'PUT',{status:'published'},auth)
+  assert.deepEqual((await feed(key)).replies.map(r=>r.id),[reply.id])
+  assert.ok(!JSON.stringify(await feed(key)).includes('jane@example.org'))
+  assert.deepEqual((await feed()).replies,[])
+  assert.deepEqual((await feed(other)).replies,[])
+  await request(route+'/'+root.id,'POST',{text:'Thanks'},auth)
+  assert.equal((await feed(key)).replies[0].owner,true)
+  await request(route+'/'+root.id,'PUT',{status:'hidden'},auth)
+  assert.deepEqual((await feed(key)).replies,[])
 })

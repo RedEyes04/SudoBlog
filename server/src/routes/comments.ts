@@ -1,6 +1,6 @@
 import { commentMailStatus, notify, singleEmail, testMail } from './mail.js'
 import { Router, type RequestHandler } from 'express'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
@@ -18,6 +18,8 @@ type Entry = {
   text: string
   created: string
   owner: boolean
+  inboxHash?: string
+  unread?: boolean
   status: 'pending' | 'published' | 'hidden'
 }
 type Board = { identity?: { id:string, email:string }, mode: 'open' | 'review' | 'closed', items: Entry[] }
@@ -56,6 +58,32 @@ function visible(board: Board, page: string) {
   })
 }
 
+// Only a browser holding the original random key can request its reply list.
+function inboxHash(key: unknown) {
+  if (typeof key !== 'string' || !/^[a-f0-9]{64}$/.test(key)) return undefined
+  return createHash('sha256').update(key).digest('hex')
+}
+export function repliesFor(key: unknown) {
+  const hash = inboxHash(key)
+  if (!hash) return []
+  const board = read()
+  const parents = new Map<string, Entry>()
+  const replies = []
+  const pages = new Map<string,boolean>()
+  for (const item of board.items) {
+    const parent = parents.get(item.parent)
+    if (item.status !== 'published' || (item.parent && parent?.page !== item.page)) continue
+    parents.set(item.id, item)
+    if (parent?.inboxHash !== hash || item.inboxHash === hash) continue
+    if (!pages.has(item.page)) pages.set(item.page, validPage(item.page))
+    if (pages.get(item.page)) replies.push({
+      id:item.id, page:item.page, name:item.name, text:Array.from(item.text).slice(0,160).join(''),
+      created:item.created, owner:item.owner,
+    })
+  }
+  return replies.slice(-50).reverse()
+}
+
 const qq = (email: string) => /^([1-9]\d{4,11})@qq\.com$/i.exec(email)?.[1]
 const clean = (s: unknown) => typeof s === 'string' ? s.trim() : ''
 function identityKey(value: string) {
@@ -83,7 +111,7 @@ router.get('/', (req,res) => {
   const page = req.query.page
   if (!validPage(page)) return res.status(404).json({ error: 'Page unavailable' })
   const board = read()
-  const items = visible(board,page).map(({email,...entry}) => ({ ...entry, qqAvatar: !!qq(entry.owner ? board.identity?.email || '' : email) }))
+  const items = visible(board,page).map(({email,inboxHash,unread,...entry}) => ({ ...entry, qqAvatar: !!qq(entry.owner ? board.identity?.email || '' : email) }))
   res.set('Cache-Control','no-store').json({ mode:board.mode, items })
 })
 
@@ -131,6 +159,7 @@ const postComment = (ownerOnly: boolean): RequestHandler => (req,res) => {
     page, name:clean(name), email:clean(email), website:normalizedWebsite || '', text:clean(text), parent:clean(parent),
     id:randomUUID(), created:new Date().toISOString(), owner:false,
     status:board.mode === 'review' ? 'pending' : 'published',
+    inboxHash:inboxHash(req.get('X-Sudo-Inbox')),
   }
   if (!validPage(page) || !entry.name || entry.name.length > 32 || !entry.text || entry.text.length > 2000 ||
       !singleEmail(entry.email) || normalizedWebsite === null)
@@ -148,6 +177,7 @@ const postComment = (ownerOnly: boolean): RequestHandler => (req,res) => {
     entry.owner = true
     entry.status = 'published'
   }
+  if (!entry.owner) entry.unread = true
   board.items.push(entry)
   save(board)
   if (!entry.owner) notify('notifyComments', board.identity?.email || '', [
@@ -167,8 +197,10 @@ router.post('/owner', authMiddleware, postComment(true))
 
 router.use('/admin', authMiddleware)
 router.get('/admin/count', (_req,res) => {
-  const count = read().items.filter(item => item.status === 'pending').length
-  res.set('Cache-Control','no-store').json({count})
+  const { items } = read()
+  const count = items.filter(item => item.status === 'pending').length
+  const unread = items.filter(item => item.unread && item.status === 'published').length
+  res.set('Cache-Control','no-store').json({count,unread})
 })
 router.get('/admin', (_req,res) => {
   const board = read()
@@ -182,7 +214,8 @@ router.get('/admin', (_req,res) => {
       }
     }
   }
-  res.set('Cache-Control','no-store').json({ ...board, diaryTitles, commentMail:commentMailStatus() })
+  const items = board.items.map(({inboxHash,...item}) => item)
+  res.set('Cache-Control','no-store').json({ ...board, items, diaryTitles, commentMail:commentMailStatus() })
 })
 router.put('/admin/identity', (req,res) => {
   const id = clean(req.body?.id)
@@ -208,6 +241,14 @@ router.put('/admin', (req,res) => {
   save(board)
   res.json({mode})
 })
+router.put('/admin/seen', (req,res) => {
+  const board: Board = res.locals.board
+  if (!Array.isArray(req.body?.ids)) return res.sendStatus(400)
+  const seen = new Set(req.body.ids)
+  for (const item of board.items) if (seen.has(item.id)) delete item.unread
+  save(board)
+  res.sendStatus(204)
+})
 router.put('/admin/:id', (req,res) => {
   const board: Board = res.locals.board
   const item = board.items.find(i => i.id === req.params.id)
@@ -219,6 +260,7 @@ router.put('/admin/:id', (req,res) => {
   if (status === 'published' && item.parent && !visible(board,item.page).some(i => i.id === item.parent))
     return res.status(409).json({error:'Publish the parent comment first.'})
   item.status = status
+  delete item.unread
   save(board)
   res.json({status})
 })

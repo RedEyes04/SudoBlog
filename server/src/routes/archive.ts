@@ -1,5 +1,6 @@
 import { validGear, validDisplaySettings } from './config.js'
 import { parseDiary, readDiary } from './diary.js'
+import { noticeFile, parseNotices, readNotices } from '../utils/notices.js'
 import express, { Router } from 'express'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -54,7 +55,7 @@ router.get('/', (_req,res) => {
   res.attachment('sudoblog-' + new Date().toISOString().slice(0,10) + '.json').json({
     format: 'sudoblog/1', gear: settings.gear || [], site: publicSite(settings.site || {title:'SudoBlog'}), asciiBanner: settings.asciiBanner || '',
     friends: read(path.join(data,'friends.json'), []), projects: read(path.join(data,'projects.json'), []),
-    posts: entries(postsDir(), markdown), images: entries(images, image), diary: readDiary(),
+    posts: entries(postsDir(), markdown), images: entries(images, image), diary: readDiary(), notices: readNotices(),
   })
 })
 
@@ -66,6 +67,7 @@ router.post('/', express.json({limit:'100mb'}), (req,res) => {
   try {
     if (!validDisplaySettings(b.site) || b.format !== 'sudoblog/1' || typeof b.site?.title !== 'string' || typeof b.asciiBanner !== 'string') throw Error()
     const current = read(config, {})
+    if (b.notices !== undefined) changes.set(noticeFile, Buffer.from(JSON.stringify(parseNotices(b.notices), null, 2)))
     if (b.diary !== undefined) {
       changes.set(path.join(data, 'diary.json'), Buffer.from(JSON.stringify(parseDiary(b.diary), null, 2)))
     }

@@ -14,6 +14,7 @@ interface Entry {
   text: string
   carrier: 'auto' | 'bird' | 'plane' | 'star'
   published: boolean
+  publishedAt?: string
 }
 
 function validEntry(entry: Entry) {
@@ -32,9 +33,10 @@ export function parseDiary(value: unknown): Entry[] {
     if (!validEntry(entry) || typeof entry.id !== 'string' || !/^[a-f0-9-]{36}$/.test(entry.id) || ids.has(entry.id)) {
       throw Error('Invalid diary entry')
     }
-    const { id, date, title, text, carrier, published } = entry
+    const { id, date, title, text, carrier, published, publishedAt } = entry
+    if (publishedAt !== undefined && (typeof publishedAt !== 'string' || !Number.isFinite(Date.parse(publishedAt)))) throw Error('Invalid publish time')
     ids.add(id)
-    return { id, date, title, text, carrier, published }
+    return { id, date, title, text, carrier, published, publishedAt }
   })
 }
 
@@ -56,7 +58,7 @@ router.use((_req, res, next) => {
 })
 
 router.get('/', (req, res) => {
-  const entries = readDiary().filter(entry => entry.published)
+  const entries = readDiary().filter(entry => entry.published).map(({ publishedAt, ...entry }) => entry)
   res.json(req.query.recent === '1' ? entries.slice(0, 8) : entries)
 })
 
@@ -65,7 +67,8 @@ router.get('/admin', (_req, res) => res.json(readDiary()))
 router.post('/', (req, res) => {
   if (!validEntry(req.body)) return res.status(400).json({ error: 'Invalid diary entry' })
   const { date, title, text, published, carrier } = req.body
-  const entry = { id: randomUUID(), date, title: title?.trim(), text: text.trim(), published, carrier }
+  const entry = { id: randomUUID(), date, title: title?.trim(), text: text.trim(), published, carrier,
+    publishedAt: published ? new Date().toISOString() : undefined }
   saveDiary([entry, ...readDiary()])
   res.status(201).json(entry)
 })
@@ -76,7 +79,8 @@ router.put('/:id', (req, res) => {
   const index = entries.findIndex(entry => entry.id === req.params.id)
   if (index < 0) return res.status(404).json({ error: 'Diary entry not found' })
   const { date, title, text, published, carrier } = req.body
-  entries[index] = { id: req.params.id, date, title: title?.trim(), text: text.trim(), published, carrier }
+  const publishedAt = published && !entries[index].published ? new Date().toISOString() : entries[index].publishedAt
+  entries[index] = { id: req.params.id, date, title: title?.trim(), text: text.trim(), published, carrier, publishedAt }
   saveDiary(entries)
   res.json(entries[index])
 })
