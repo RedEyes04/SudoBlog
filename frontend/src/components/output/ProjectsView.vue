@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import ProjectBadge from '../ProjectBadge.vue'
+import LaunchSite from '../LaunchSite.vue'
 import PixelLab from '../PixelLab.vue'
 import CommentBoard from '../CommentBoard.vue'
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref, computed, watch } from 'vue'
 import type { Project } from '../../types'
 import { githubUsername } from '../../data/projects'
 
@@ -9,12 +11,21 @@ const props = defineProps<{
   projects: Project[]
 }>()
 
-const visible = ref(false)
+const technology = ref('')
+const technologies = computed(() => [...new Set(props.projects.flatMap(project => project.tech || []))].sort())
+const matches = computed(() => props.projects.filter(p => !technology.value || p.tech?.includes(technology.value)))
+const activity = ref<HTMLElement>()
+function showActivity() {
+  activity.value?.focus({preventScroll:true})
+  activity.value?.scrollIntoView({behavior:document.querySelector('.terminal-shell.paused')?'auto':'smooth'})
+}
+const requested = new Set<string>()
 const repos = ref<Record<string,{stars:number,language:string}>>({})
 async function repoInfo(project:Project) {
   const name = project.githubRepo
-  if (!name || !/^[\w-]+\/[\w.-]+$/.test(name)) return
+  if (!name || requested.has(name) || !/^[\w-]+\/[\w.-]+$/.test(name)) return
   try {
+    requested.add(name)
     const response = await fetch('https://api.github.com/repos/'+name,{signal:AbortSignal.timeout(7000)})
     if (!response.ok) return
     const info = await response.json()
@@ -31,9 +42,12 @@ const loadingContributions = ref(false)
 const contribError = ref('')
 const contribUsername = ref('')
 
+watch(() => props.projects, projects => {
+  if (!technologies.value.includes(technology.value)) technology.value = ''
+  projects.forEach(repoInfo)
+}, { immediate:true })
+
 onMounted(() => {
-  requestAnimationFrame(() => { visible.value = true })
-  props.projects.forEach(repoInfo)
   if (githubUsername.value) {
     fetchContributions(githubUsername.value)
   }
@@ -94,34 +108,61 @@ function cellClass(level: number): string {
 </script>
 
 <template>
-  <div class="projects-page" :class="{ visible }">
+  <div class="projects-page">
+    <LaunchSite :profile="githubUsername" />
     <div class="projects-content">
+      <div class="fleet">
+        <h2>
+          <svg viewBox="0 0 26 22" shape-rendering="crispEdges" aria-hidden="true">
+            <path fill="#739be1" d="M1 1h9v2h14v17H1z"/>
+            <path fill="#71efda" d="M0 5h26v15H0z"/>
+            <path fill="#adffef" d="M1 5h24v2H1z"/>
+            <path fill="#255682" d="M9 9h2v2H9v1H7v2h2v1h2v2H9v-1H7v-1H5v-4h2v-1h2zm8 0h-2v2h2v1h2v2h-2v1h-2v2h2v-1h2v-1h2v-4h-2v-1h-2z"/>
+          </svg>
+          Projects <small>{{String(matches.length).padStart(2,'0')}}</small>
+        </h2>
+        <select v-if="technologies.length" v-model="technology" aria-label="Filter by technology">
+          <option value="">All tech</option>
+          <option v-for="tech in technologies" :key="tech">{{ tech }}</option>
+        </select>
+        <button type="button" @click="showActivity">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M1 11h4l3-8 5 14 3-6h3"/>
+          </svg> Activity ↓
+        </button>
+      </div>
 
-      <PixelLab :count="projects.length" :profile="githubUsername" :total="totalContributions" />
-
-      <h2 v-if="projects.length" class="pin-heading" :class="{ ordinary: !projects[0].pinned }">{{ projects[0].pinned ? '★ Pinned projects' : 'All projects' }}</h2>
-      <div v-for="(project,index) in projects" :key="project.id || project.name" class="project-row" :class="{ featured:project.pinned }">
-        <h2 v-if="!project.pinned && projects[index-1]?.pinned" class="pin-heading">Other projects</h2>
-        <a :href="project.link" target="_blank" rel="noopener" class="row-inner">
-          <!-- Text content (left) -->
-          <div class="row-info">
-            <span class="project-name"><mark v-if="project.pinned">★ PINNED</mark>{{ project.name }}</span>
-            <small v-if="project.githubRepo" class="repo">{{project.githubRepo}} · ★ {{repos[project.githubRepo]?.stars ?? project.stars ?? '—'}} {{repos[project.githubRepo]?.language || project.language}}</small>
-            <p class="project-desc">{{ project.description }}</p>
-            <div class="tech-tags">
-              <span v-for="t in project.tech" :key="t" class="tag">{{ t }}</span>
+      <div v-if="matches.length" class="projects">
+        <a v-for="project in matches" :key="project.id || project.name"
+          :href="project.link" target="_blank" rel="noopener noreferrer" class="module" :class="{pinned:project.pinned}">
+          <div class="porthole">
+            <ProjectBadge :name="project.name" />
+            <img v-if="project.image && !failedImages.has(project.image)" :src="project.image" :alt="project.name"
+              loading="lazy" @error="failedImages.add(project.image)" />
+          </div>
+          <div class="info">
+            <div class="name">
+              <h3>{{ project.name }}</h3>
+              <mark v-if="project.pinned">★ PINNED</mark>
+              <span class="arrow">↗</span>
             </div>
-          </div>
-
-          <!-- Image (right) with blur gradient on left edge -->
-          <div v-if="project.image && !failedImages.has(project.image)" class="row-image">
-            <img :src="project.image" :alt="project.name" @error="failedImages.add(project.image)" />
-          </div>
-          <div v-else class="row-image row-image-empty">
-            <span class="image-placeholder">{{ project.name[0] }}</span>
+            <small v-if="project.githubRepo || project.language" class="repo">
+              <span>{{project.githubRepo}}</span>
+              <span v-if="project.githubRepo">★ {{repos[project.githubRepo]?.stars ?? project.stars ?? '—'}}</span>
+              <span>{{repos[project.githubRepo || '']?.language || project.language}}</span>
+            </small>
+            <p>{{project.description}}</p>
+            <div v-if="project.tech?.length" class="tags">
+              <span v-for="t in project.tech" :key="t">{{t}}</span>
+            </div>
           </div>
         </a>
       </div>
+      <p v-else class="empty">No projects in orbit yet.</p>
+
+      <section ref="activity" class="control" tabindex="-1" aria-label="Mission control">
+        <PixelLab :count="projects.length" :profile="githubUsername" :total="totalContributions"/>
+      </section>
 
       <!-- Global GitHub heatmap -->
       <div class="heatmap-section">
@@ -197,126 +238,65 @@ function cellClass(level: number): string {
 </template>
 
 <style scoped>
-.repo{color:var(--yellow)}
-h2{font-size:1.1em;margin-bottom:1rem;color:var(--green)}
-@media(max-width:600px){.projects-page.visible{padding:1rem}}
-
-/* ── Page entrance ── */
-.projects-page {
-  height: 100%;
-  padding: 2.5rem 2rem 2rem;
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+.projects-page { min-height:100%; background:radial-gradient(ellipse at 80% 30%,#17285266,transparent 50%),#0b1024; overflow-wrap:anywhere }
+.projects-content { width:min(1060px,87%); margin:auto; padding:26px 0 44px }
+.fleet,.fleet h2,.fleet button,.name,.repo,.tags { display:flex; align-items:center; gap:12px }
+.fleet { margin-bottom:22px; gap:20px }
+h2 { font-size:clamp(19px,2vw,24px) }
+.fleet h2 { margin-right:auto }
+.fleet h2 svg { width:31px }
+.fleet small { font-size:13px; color:#90f5e2; padding:1px 8px; background:#1b3545; border-radius:4px }
+.fleet button,.fleet select { min-height:38px; font:14px var(--font); color:#c9d7f8; background:none; border:none; cursor:pointer }
+.fleet select { padding:0 12px; max-width:30%; background:#161e39; border:1px solid #3c4e76; border-radius:5px; text-overflow:ellipsis }
+.fleet button { gap:7px }
+.fleet button:hover { color:var(--green) }
+.fleet button svg { width:20px; color:var(--green) }
+.projects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
+.module {
+  --accent:#8aefd9;
+  display:grid; grid-template-columns:30% minmax(0,1fr); overflow:hidden; position:relative;
+  color:var(--fg); border:1px solid #384d78; background:linear-gradient(115deg,#1b2d50,#131a36);
+  text-decoration:none; border-radius:7px; box-shadow:0 4px #070b19; transition:transform .22s, border-color .22s;
 }
-.projects-page.visible {
-  opacity: 1;
-  transform: translateY(0);
+.module.pinned,.module:only-child { grid-column:1/-1; grid-template-columns:27% minmax(0,1fr) }
+.module.pinned { --accent:#ffcc7d; background:linear-gradient(110deg,#4a2c46,#252039 74%); border-color:#a17851 }
+.porthole { position:relative; min-height:155px; overflow:hidden; background:#1a1e3e }
+.porthole > * { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .4s }
+.porthole::after { content:''; pointer-events:none; position:absolute; inset:0; background:repeating-linear-gradient(#0c102511 0 1px,transparent 1px 4px) }
+.module:hover { transform:translateY(-4px); border-color:var(--accent) }
+.module:hover .porthole > * { transform:scale(1.06) }
+.info { padding:20px; align-self:center }
+.name { flex-wrap:wrap; gap:9px }
+h3 { min-width:0; font-size:clamp(18px,1.6vw,22px); line-height:1.3 }
+mark { padding:3px 7px; font:bold 11px var(--font); background:#ffcf80; color:#321e32; border-radius:3px; letter-spacing:.08em }
+.arrow { color:var(--accent); font-size:20px; margin-left:auto }
+.repo { font-size:12px; color:#a5b4da; flex-wrap:wrap; gap:4px 11px; margin-top:3px }
+.repo span:nth-child(2) { color:#ffcf87 }
+.info p,.empty { color:#cbd2ee; font-size:14px; line-height:1.65; margin-top:9px }
+.tags { margin-top:12px; gap:6px; flex-wrap:wrap }
+.tags span { font-size:12px; background:#9bafef13; color:#c3d9ff; padding:2px 8px; border-radius:4px }
+.control { scroll-margin-top:30px; margin-top:34px }
+.heatmap-section h2 { font-size:18px; margin:20px 0 14px }
+@media(max-width:1000px){
+  .projects-content { width:91% }
+  .projects { grid-template-columns:1fr }
+  .module { grid-template-columns:27% minmax(0,1fr) }
 }
-
-.projects-content {
-  max-width: 800px;
-  margin: 0 auto;
-  padding-bottom: 2rem;
+@media(max-width:760px) {
+  .projects-content { padding:18px 0 38px }
+  .fleet { gap:10px; margin-bottom:14px }
+  .fleet h2 { font-size:16px; gap:7px }
+  .fleet h2 svg { width:23px }
+  .fleet small { font-size:11px; padding:1px 5px }
+  .fleet select,.fleet button { font-size:12px; padding:0 2px }
+  .fleet button svg { display:none }
+  .module,.module.pinned,.module:only-child { grid-template-columns:1fr }
+  .porthole { min-height:0; height:125px }
+  .info { padding:14px 16px 18px }
+  .repo { font-size:11px }
+  .tags { margin-top:9px }
 }
-
-/* ── Project row ── */
-.project-row {
-  margin-bottom: 0.75rem;
-}
-
-.row-inner {
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--dark-gray);
-  border-radius: 6px;
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 0.2s, background 0.2s, transform .25s;
-  background: rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-}
-
-.row-inner:hover {
-  transform: translateY(-3px);
-  border-color: var(--green);
-  background: rgba(113, 243, 217, 0.04);
-}
-
-/* ── Text content (left) ── */
-.row-info {
-  flex: 1;
-  padding: 1em 1.2em;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-}
-
-.project-name {
-  color: var(--gray);
-  font-size: 0.95em;
-  font-weight: 600;
-  margin-bottom: 0.3em;
-}
-
-.project-desc {
-  color: var(--gray);
-  font-size: 0.82em;
-  line-height: 1.55;
-  margin: 0 0 0.6em;
-}
-
-.tech-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35em;
-}
-
-.tag {
-  display: inline-block;
-  padding: 0.1em 0.5em;
-  background: rgba(113, 243, 217, 0.12);
-  color: var(--green);
-  border-radius: 3px;
-  font-size: 0.7em;
-  font-family: var(--font);
-}
-
-/* ── Image (right) with blur gradient ── */
-.row-image {
-  width: 200px;
-  min-width: 200px;
-  position: relative;
-  overflow: hidden;
-}
-
-.row-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* Gaussian blur gradient on left edge via mask-image */
-  mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 8%, rgba(0,0,0,0.7) 20%, black 40%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 8%, rgba(0,0,0,0.7) 20%, black 40%);
-}
-
-.row-image-empty {
-  width: 120px;
-  min-width: 120px;
-  background: rgba(0, 0, 0, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.image-placeholder {
-  color: var(--green);
-  font-size: 2em;
-  font-weight: 700;
-  font-family: var(--font);
-  opacity: 0.5;
-}
-
+@media(max-width:355px){.fleet h2 svg { display:none }}
 /* ── Heatmap section ── */
 .heatmap-section {
   margin-top: 2rem;
@@ -380,6 +360,8 @@ h2{font-size:1.1em;margin-bottom:1rem;color:var(--green)}
 .month-label:last-child{display:none}
 .month-label {
   grid-row: 1;
+  white-space: nowrap;
+  min-width:0;
   font-family: var(--font);
 }
 
@@ -467,15 +449,5 @@ h2{font-size:1.1em;margin-bottom:1rem;color:var(--green)}
 
 .comment-section { width: 100%; }
 
-@media (max-width: 640px) {
-  .projects-page { padding: 1rem; }
-  .row-image { width: 100px; min-width: 100px; }
-}
-.pin-heading {display:flex;align-items:center;gap:1em;margin:1.8rem 0 1rem;letter-spacing:.06em}
-h2.pin-heading {color:#ffda88}
-.project-row h2.pin-heading, h2.pin-heading.ordinary {color:var(--gray)}
-.pin-heading::after {content:'';height:1px;flex:1;background:linear-gradient(90deg,currentColor,transparent);opacity:.45}
-.featured .row-inner {border-color:#b78a54;box-shadow:inset 4px 0 #ffd984;background:linear-gradient(110deg,#382735,#14182e)}
-.featured .row-inner:hover,.featured .row-inner:focus-visible {border-color:#ffe6a4;box-shadow:inset 4px 0 #ffe499,0 5px 25px #ffb75218}
-mark {display:inline-block;background:#ffda88;color:#311c29;font:bold 12px/1.6 var(--font);padding:1px 7px;margin-right:.8em;letter-spacing:.07em;border-radius:3px}
+
 </style>

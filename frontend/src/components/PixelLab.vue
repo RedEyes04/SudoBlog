@@ -8,9 +8,9 @@ const screens = ['Editor','Activity','Signal']
 <template>
   <section class="lab">
     <div class="label">
-      <small>DEV / LAB &nbsp; 01</small>
-      <h1>Projects<span>_</span></h1>
-      <p>{{ count ? count+' projects on the bench' : 'Workbench ready for the first build.' }}</p>
+      <small>GROUND STATION</small>
+      <h2>Mission control<span>_</span></h2>
+      <p>{{ count }} {{count===1?'project':'projects'}} · {{ screens[mode] }} {{power?'online':'offline'}}</p>
       <a v-if="profile" :href="'https://github.com/'+encodeURIComponent(profile)" target="_blank" rel="noopener">@{{profile}} ↗</a>
     </div>
     <div class="bench">
@@ -65,19 +65,19 @@ const screens = ['Editor','Activity','Signal']
   </section>
 </template>
 <style scoped>
-.lab{position:relative;display:flex;align-items:center;background:#11162e;border:1px solid #343863;overflow:hidden;margin-bottom:1.5rem}
-.label{width:44%;padding:24px 0 24px 30px;position:relative;z-index:1}
+.lab{position:relative;display:flex;align-items:center;background:#11162e;border:1px solid #343863;overflow:hidden;margin-bottom:1.5rem;border-radius:8px}
+.label{flex:1;min-width:0;padding:24px 0 24px 30px;position:relative;z-index:1}
 .label small{color:#cbadff;letter-spacing:2px}
-h1{font-size:clamp(28px,4vw,42px);margin:.15rem 0}
+h2{font-size:clamp(22px,2.6vw,32px);margin:.15rem 0}
 p{font-size:.85em;color:var(--gray);margin-bottom:12px}
 a,span,button{color:var(--green);text-decoration:none}
 button{border:0;background:transparent;cursor:pointer;font:inherit}
-.bench{position:relative;width:56%;align-self:flex-end}
+.bench{position:relative;width:min(52%,450px);align-self:flex-end}
 svg{display:block;width:100%;mask-image:linear-gradient(90deg,transparent,#000 20%)}
 .screen,.rack{position:absolute;top:13%;left:19%;height:56%;width:49%}
 .rack{left:69%;top:29%;height:55%;width:21%}
 .screen:hover,.rack:hover{outline:2px dashed #82efd5}
-.status{position:absolute;bottom:0;right:0;display:flex;justify-content:space-evenly;width:51%;background:#161932;font-size:12px}
+.status{position:absolute;bottom:0;right:0;display:flex;justify-content:space-evenly;width:min(52%,450px);background:#161932;font-size:12px}
 .status button{padding:4px}
 .blink{animation:blink 1.3s steps(1) infinite}
 .meter{animation:meter 1.2s alternate steps(7) infinite;transform-origin:0 61px}
