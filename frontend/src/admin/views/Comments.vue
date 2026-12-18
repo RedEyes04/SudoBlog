@@ -7,7 +7,7 @@ import { tr } from '../i18n'
 import CommentAvatar from '../../components/CommentAvatar.vue'
 import type { CommentEntry, CommentMode } from '../../types/comment'
 
-type Row = CommentEntry & { email:string }
+type Row = CommentEntry & { email:string, unread?:boolean }
 const pendingComments = inject('pendingComments', ref(0))
 const rows = ref<Row[]>([])
 const diaryTitles = ref<Record<string,string>>({})
@@ -74,6 +74,11 @@ async function load(change?: () => Promise<unknown>) {
     diaryTitles.value = data.diaryTitles || {}
     pendingComments.value = rows.value.filter(i => i.status === 'pending').length
     mode.value = data.mode
+    const ids = rows.value.filter(item=>item.unread).map(item=>item.id)
+    if (identity.value && ids.length) await api.put('/comments/admin/seen',{ids})
+    if (change) {
+      try { localStorage.setItem('sudo-feed-changed',String(Date.now())) } catch { /* refreshed on focus */ }
+    }
   } catch { loadError.value = true }
   finally { busy.value = false }
 }
@@ -144,6 +149,7 @@ onMounted(() => load())
       <div class="body">
         <div class="info">
           <strong>{{ row.name }}</strong>
+          <n-tag v-if="row.unread" size="small" type="info">{{tr('New comment')}}</n-tag>
           <span>{{ row.owner ? tr('Owner') : row.email }}</span>
           <a :href="'/#'+row.page" target="_blank" rel="noopener">{{ source(row.page) }}</a>
           <span>{{ new Date(row.created).toLocaleString() }}</span>

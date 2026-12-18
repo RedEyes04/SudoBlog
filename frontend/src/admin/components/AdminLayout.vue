@@ -55,7 +55,7 @@ import { convertUploadsToWebp, setConvertUploadsToWebp } from '../imageUpload'
 import { zhCN, dateZhCN, enUS, dateEnUS } from 'naive-ui'
 import LanguageSwitch from '../components/LanguageSwitch.vue'
 import api from '../api'
-import { computed, onMounted, provide, ref } from 'vue'
+import { computed, onMounted, onUnmounted, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useFriendsStore } from '../stores/friends'
@@ -74,11 +74,22 @@ function countFor(key:string) {
   return key === 'comments' ? pendingComments.value : key === 'applications' ? pendingCount.value : 0
 }
 
+let poll:number
+function checkComments() {
+  if (document.hidden) return
+  api.get('/comments/admin/count').then(({data}) => {
+    pendingComments.value = data.count + (data.unread || 0)
+  }).catch(() => {})
+}
 onMounted(() => {
-  if (route.path !== '/comments') {
-    api.get('/comments/admin/count').then(({data}) => { pendingComments.value = data.count }).catch(() => {})
-  }
+  if (route.path !== '/comments') checkComments()
+  poll = window.setInterval(checkComments,60000)
+  window.addEventListener('focus',checkComments)
   friendsStore.fetchApplications()
+})
+onUnmounted(() => {
+  clearInterval(poll)
+  window.removeEventListener('focus',checkComments)
 })
 
 const pageTitle = computed(() => {
@@ -88,6 +99,7 @@ const pageTitle = computed(() => {
   if (p.startsWith('/diary')) return tr('Diary')
   if (p.startsWith('/friends')) return tr('Friends')
   if (p.startsWith('/comments')) return tr('Comments')
+  if (p.startsWith('/notifications')) return tr('Notifications')
   if (p.startsWith('/applications')) return tr('Link requests')
   if (p.startsWith('/images')) return tr('Images')
   if (p.startsWith('/settings')) return tr('Settings')
@@ -106,6 +118,7 @@ const menu = [
   { k:'images',       to:'/images',       get label() { return tr('Images') }, icon:'<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' },
   { k:'friends',      to:'/friends',      get label() { return tr('Friends') }, icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>' },
   { k:'comments', to:'/comments', get label() { return tr('Comments') }, icon:'<path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5"/>' },
+  { k:'notifications', to:'/notifications', get label() { return tr('Notifications') }, icon:'<path d="M3 9h5l11-5v16L8 15H3zM8 9v6m-3 0 2 6h3l-2-6m14-5v4"/>' },
   { k:'applications', to:'/applications', get label() { return tr('Link requests') }, icon:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>' },
   { k:'gear', to:'/gear', get label() { return tr('Gear') }, icon:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M7 21h10"/>' },
   { k:'projects',     to:'/projects',     get label() { return tr('Projects') }, icon:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.18V12"/>' },

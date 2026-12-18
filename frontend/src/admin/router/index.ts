@@ -44,6 +44,10 @@ export function createAdminRouter(basePath: string) {
             component: () => import('../views/Friends.vue'),
           },
           {
+            path: 'notifications',
+            component: () => import('../views/Notifications.vue'),
+          },
+          {
             path: 'comments',
             component: () => import('../views/Comments.vue'),
           },
